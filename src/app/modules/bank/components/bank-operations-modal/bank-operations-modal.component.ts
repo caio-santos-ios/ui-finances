@@ -14,6 +14,7 @@ export interface BankOperationsModalData {
   bankName?: string;
   balance?: number;
   categoryId?: string;
+  subcategoryId?: string;
   title?: string;
   type?: string;
   initialStartDate?: string;
@@ -118,7 +119,12 @@ export class BankOperationsModalComponent extends MyFinance implements OnInit {
 
       let merged: any[] = [];
 
-      if (this.data.categoryId) {
+      if (this.data.subcategoryId) {
+        const extra: Record<string, string> = { subcategoryId: this.data.subcategoryId };
+        if (this.data.type) extra['type'] = this.data.type;
+        const res = await api.get(`/operations?${buildParams(extra)}`);
+        merged = res.data?.data?.data ?? [];
+      } else if (this.data.categoryId) {
         const extra: Record<string, string> = { categoryId: this.data.categoryId };
         if (this.data.type) extra['type'] = this.data.type;
         const res = await api.get(`/operations?${buildParams(extra)}`);

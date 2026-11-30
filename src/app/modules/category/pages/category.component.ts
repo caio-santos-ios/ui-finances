@@ -6,6 +6,7 @@ import Swal from 'sweetalert2';
 import { BreadcrumbComponent } from 'src/app/shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from 'src/app/shared/components/button/button.component';
 import { CategoryModalComponent } from '../components/modal/category-modal.component';
+import { BankOperationsModalComponent } from 'src/app/modules/bank/components/bank-operations-modal/bank-operations-modal.component';
 import { api } from 'src/app/shared/api/api';
 import { MyFinance } from 'src/app/core/utils/my-finance.util';
 
@@ -114,6 +115,20 @@ export class CategoryComponent extends MyFinance implements OnInit {
     this.sortColumn = res.column;
     this.sortDirection = res.direction;
     this.cdr.markForCheck();
+  }
+
+  openOperationsModal(item: any, isSubcategory: boolean = false): void {
+    this.dialog.open(BankOperationsModalComponent, {
+      data: isSubcategory
+        ? {
+            subcategoryId: item.id,
+            title: item.parentName ? `${item.parentName} › ${item.name}` : item.name,
+          }
+        : {
+            categoryId: item.id,
+            title: item.name,
+          },
+    });
   }
 
   async openModal(id: string = '', parentId: string = '', parentType: string = ''): Promise<void> {

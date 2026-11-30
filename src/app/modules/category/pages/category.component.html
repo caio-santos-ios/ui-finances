@@ -206,6 +206,13 @@
               </button>
               <button
                 type="button"
+                (click)="openOperationsModal(item, false)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                title="Ver operações da categoria">
+                <i class="fa-solid fa-eye text-sm"></i>
+              </button>
+              <button
+                type="button"
                 (click)="openModal(item.id)"
                 class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 title="Editar Categoria">
@@ -276,6 +283,13 @@
                 </td>
                 <td class="py-2.5 px-4 text-xs text-muted-foreground">{{ sub.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    (click)="openOperationsModal(sub, true)"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                    title="Ver operações da subcategoria">
+                    <i class="fa-solid fa-eye text-sm"></i>
+                  </button>
                   <button
                     type="button"
                     (click)="openModal(sub.id)"
