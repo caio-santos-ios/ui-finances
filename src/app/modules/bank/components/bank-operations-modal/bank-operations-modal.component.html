@@ -115,7 +115,12 @@
             @for (item of sortedOperations; track item.id) {
               <tr class="hover:bg-card/50 transition-colors">
                 <td class="py-2.5 px-3 font-medium text-foreground text-xs">
-                  {{ item.categoryName || '-' }}
+                  <span>{{ item.categoryName || '-' }}</span>
+                  @if (item.subcategoryName) {
+                    <span class="block text-[11px] font-normal text-muted-foreground">
+                      <i class="fa-solid fa-turn-up rotate-90 text-[9px] mr-1"></i>{{ item.subcategoryName }}
+                    </span>
+                  }
                 </td>
                 <td class="py-2.5 px-3 font-medium text-foreground text-xs max-w-[260px] truncate" [title]="item.description">
                   @if (item.type === 'transfer') {

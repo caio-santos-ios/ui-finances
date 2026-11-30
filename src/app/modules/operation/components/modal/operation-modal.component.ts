@@ -22,7 +22,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
 
   form!: FormGroup;
   operation: any = {};
-  allCategories: any[] = [];
+  categories: any[] = [];
   banks: any[] = [];
   isLoading = false;
 
@@ -30,21 +30,18 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     return !!this.dialogData?.id;
   }
 
-  get categories(): any[] {
-    return this.allCategories.filter((c) => !c.parentId);
-  }
-
   get subcategories(): any[] {
     const parentId = this.form?.value?.categoryId;
     if (!parentId) return [];
-    return this.allCategories.filter((c) => c.parentId === parentId);
+    const parent = this.categories.find((c) => c.id === parentId);
+    return parent?.subcategories ?? [];
   }
 
   get isDeductibleCategory(): boolean {
     if (this.form?.value?.type !== 'expense') return false;
-    const sub = this.allCategories.find((c) => c.id === this.form?.value?.subcategoryId);
+    const cat = this.categories.find((c) => c.id === this.form?.value?.categoryId);
+    const sub = (cat?.subcategories ?? []).find((s: any) => s.id === this.form?.value?.subcategoryId);
     if (sub?.irTreatment === 'DEDUCTION') return true;
-    const cat = this.allCategories.find((c) => c.id === this.form?.value?.categoryId);
     return cat?.irTreatment === 'DEDUCTION';
   }
 
@@ -82,7 +79,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
         await this.getCategories();
       } else {
         this.form.patchValue({ repeat: false, recurrence: '' }, { emitEvent: false });
-        this.allCategories = [];
+        this.categories = [];
         this.cdr.markForCheck();
       }
     });
@@ -138,11 +135,11 @@ export class OperationModalComponent extends MyFinance implements OnInit {
   async getCategories() {
     try {
       if (this.form.value.type === 'transfer') {
-        this.allCategories = [];
+        this.categories = [];
         return;
       }
-      const { data } = await api.get(`/categories/select?deleted=false&type=${this.form.value.type}`);
-      this.allCategories = data.data ?? [];
+      const { data } = await api.get(`/categories/tree?type=${this.form.value.type}`);
+      this.categories = data.data ?? [];
     } catch (error) {
       this.normalizeErr(error);
     } finally {
