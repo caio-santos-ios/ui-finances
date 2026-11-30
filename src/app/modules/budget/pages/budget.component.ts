@@ -182,12 +182,19 @@ export class BudgetComponent extends MyFinance implements OnInit {
   }
 
   openHistoryModal(item: any) {
-    this.dialog.open(BudgetHistoryModalComponent, {
+    const ref = this.dialog.open<boolean>(BudgetHistoryModalComponent, {
       data: {
         budgetId: item.id,
         budgetName: item.name,
+        categoryId: item.categoryId,
         categoryName: item.categoryName,
         period: item.period
+      }
+    });
+
+    ref.closed.subscribe(async (changed) => {
+      if (changed) {
+        await this.loadData(this.pagination.currentPage || 1);
       }
     });
   }

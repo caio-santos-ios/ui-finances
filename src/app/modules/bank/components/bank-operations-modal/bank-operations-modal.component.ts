@@ -10,9 +10,14 @@ import { api } from 'src/app/shared/api/api';
 import { OperationModalComponent } from 'src/app/modules/operation/components/modal/operation-modal.component';
 
 export interface BankOperationsModalData {
-  bankId: string;
-  bankName: string;
+  bankId?: string;
+  bankName?: string;
   balance?: number;
+  categoryId?: string;
+  title?: string;
+  type?: string;
+  initialStartDate?: string;
+  initialEndDate?: string;
 }
 
 @Component({
@@ -41,9 +46,9 @@ export class BankOperationsModalComponent extends MyFinance implements OnInit {
   }
 
   ngOnInit(): void {
-    this.startDate = '';
-    this.endDate = '';
-    this.loadOperations(true);
+    this.startDate = this.data.initialStartDate || '';
+    this.endDate = this.data.initialEndDate || '';
+    this.loadOperations(!this.startDate && !this.endDate);
   }
 
   get sortedOperations(): any[] {
@@ -111,19 +116,29 @@ export class BankOperationsModalComponent extends MyFinance implements OnInit {
         return params.toString();
       };
 
-      const [directRes, incomingTransferRes] = await Promise.all([
-        api.get(`/operations?${buildParams({ bankId: this.data.bankId })}`),
-        api.get(`/operations?${buildParams({ destinationBankId: this.data.bankId, type: 'transfer' })}`),
-      ]);
+      let merged: any[] = [];
 
-      const directList: any[] = directRes.data?.data?.data ?? [];
-      const incomingList: any[] = incomingTransferRes.data?.data?.data ?? [];
+      if (this.data.categoryId) {
+        const extra: Record<string, string> = { categoryId: this.data.categoryId };
+        if (this.data.type) extra['type'] = this.data.type;
+        const res = await api.get(`/operations?${buildParams(extra)}`);
+        merged = res.data?.data?.data ?? [];
+      } else if (this.data.bankId) {
+        const [directRes, incomingTransferRes] = await Promise.all([
+          api.get(`/operations?${buildParams({ bankId: this.data.bankId })}`),
+          api.get(`/operations?${buildParams({ destinationBankId: this.data.bankId, type: 'transfer' })}`),
+        ]);
 
-      const map = new Map<string, any>();
-      for (const op of directList) map.set(op.id, op);
-      for (const op of incomingList) map.set(op.id, op);
+        const directList: any[] = directRes.data?.data?.data ?? [];
+        const incomingList: any[] = incomingTransferRes.data?.data?.data ?? [];
 
-      this.operations = Array.from(map.values()).sort((a, b) =>
+        const map = new Map<string, any>();
+        for (const op of directList) map.set(op.id, op);
+        for (const op of incomingList) map.set(op.id, op);
+        merged = Array.from(map.values());
+      }
+
+      this.operations = merged.sort((a, b) =>
         String(b.createdAt || '').localeCompare(String(a.createdAt || '')),
       );
 

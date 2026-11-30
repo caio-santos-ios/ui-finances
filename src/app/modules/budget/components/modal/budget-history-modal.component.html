@@ -40,6 +40,13 @@
             </div>
 
             <div class="flex items-center gap-2">
+              <button
+                type="button"
+                (click)="openCycleOperations(cycle)"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                title="Ver operações do ciclo">
+                <i class="fa-solid fa-eye text-xs"></i>
+              </button>
               <span
                 [class]="getStatusBadgeClass(cycle.status)"
                 class="rounded-md border px-2 py-0.5 text-[11px] font-semibold">
