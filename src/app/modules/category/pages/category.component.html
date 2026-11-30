@@ -164,6 +164,10 @@
                 <span class="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-400">
                   <i class="fa-solid fa-receipt text-[9px]"></i> Dedução
                 </span>
+              } @else if (item.irTreatment === 'NONE') {
+                <span class="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  <i class="fa-solid fa-ban text-[9px]"></i> Não entra na declaração
+                </span>
               } @else {
                 <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500" title="Sem tratamento de IR definido. Lançamentos nesta categoria gerarão pendência no IR.">
                   <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> Não definido
@@ -247,6 +251,8 @@
                     <span class="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[11px] font-medium text-purple-400">Exclusivo</span>
                   } @else if (sub.irTreatment === 'DEDUCTION') {
                     <span class="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-400">Dedução</span>
+                  } @else if (sub.irTreatment === 'NONE') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Não entra na declaração</span>
                   } @else {
                     <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-500">Não definido</span>
                   }
