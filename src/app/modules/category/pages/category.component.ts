@@ -123,7 +123,6 @@ export class CategoryComponent extends MyFinance implements OnInit {
 
     ref.closed.subscribe(async (result) => {
       if (result) {
-        if (parentId) this.expandedIds.add(parentId);
         await this.loadData();
       }
     });
