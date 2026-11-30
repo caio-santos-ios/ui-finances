@@ -245,6 +245,7 @@ export class OperationComponent extends MyFinance implements OnInit {
       const body = {
         type: item.type,
         categoryId: item.categoryId || '',
+        subcategoryId: item.subcategoryId || null,
         bankId: item.bankId || '',
         destinationBankId: item.destinationBankId || '',
         value: Number(item.value) || 0,

@@ -22,7 +22,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
 
   form!: FormGroup;
   operation: any = {};
-  categories: any[] = [];
+  allCategories: any[] = [];
   banks: any[] = [];
   isLoading = false;
 
@@ -30,9 +30,21 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     return !!this.dialogData?.id;
   }
 
+  get categories(): any[] {
+    return this.allCategories.filter((c) => !c.parentId);
+  }
+
+  get subcategories(): any[] {
+    const parentId = this.form?.value?.categoryId;
+    if (!parentId) return [];
+    return this.allCategories.filter((c) => c.parentId === parentId);
+  }
+
   get isDeductibleCategory(): boolean {
     if (this.form?.value?.type !== 'expense') return false;
-    const cat = this.categories.find((c) => c.id === this.form?.value?.categoryId);
+    const sub = this.allCategories.find((c) => c.id === this.form?.value?.subcategoryId);
+    if (sub?.irTreatment === 'DEDUCTION') return true;
+    const cat = this.allCategories.find((c) => c.id === this.form?.value?.categoryId);
     return cat?.irTreatment === 'DEDUCTION';
   }
 
@@ -44,6 +56,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     this.form = this.formBuilder.group({
       type: ['income', [Validators.required]],
       categoryId: [''],
+      subcategoryId: [''],
       bankId: ['', [Validators.required]],
       destinationBankId: [''],
       value: ['', [Validators.required]],
@@ -64,14 +77,19 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     }
 
     this.form.get('type')?.valueChanges.subscribe(async (type) => {
-      this.form.patchValue({ categoryId: '', destinationBankId: '' }, { emitEvent: false });
+      this.form.patchValue({ categoryId: '', subcategoryId: '', destinationBankId: '' }, { emitEvent: false });
       if (type !== 'transfer') {
         await this.getCategories();
       } else {
         this.form.patchValue({ repeat: false, recurrence: '' }, { emitEvent: false });
-        this.categories = [];
+        this.allCategories = [];
         this.cdr.markForCheck();
       }
+    });
+
+    this.form.get('categoryId')?.valueChanges.subscribe(() => {
+      this.form.patchValue({ subcategoryId: '' }, { emitEvent: false });
+      this.cdr.markForCheck();
     });
 
     this.form.get('repeat')?.valueChanges.subscribe((repeat) => {
@@ -98,6 +116,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
         {
           ...this.operation,
           categoryId: this.operation.categoryId || '',
+          subcategoryId: this.operation.subcategoryId || '',
           bankId: this.operation.bankId || '',
           destinationBankId: this.operation.destinationBankId || '',
           createdAt: datePart,
@@ -119,11 +138,11 @@ export class OperationModalComponent extends MyFinance implements OnInit {
   async getCategories() {
     try {
       if (this.form.value.type === 'transfer') {
-        this.categories = [];
+        this.allCategories = [];
         return;
       }
       const { data } = await api.get(`/categories/select?deleted=false&type=${this.form.value.type}`);
-      this.categories = data.data;
+      this.allCategories = data.data ?? [];
     } catch (error) {
       this.normalizeErr(error);
     } finally {
@@ -146,6 +165,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     const body = { ...this.form.value };
     if (!body.value) body.value = 0;
     if (!body.repeat) body.recurrence = '';
+    body.subcategoryId = body.type !== 'transfer' && body.subcategoryId ? body.subcategoryId : null;
     const time = body.time || '00:00';
     body.createdAt = `${body.createdAt}T${time}:00Z`;
     delete body.time;

@@ -38,6 +38,20 @@
           }
         </select>
       </div>
+      @if (subcategories.length > 0) {
+      <div class="col-span-12">
+        <label class="text-foreground mb-1.5 block text-xs font-semibold" for="subcategory">Subcategoria</label>
+        <select
+          id="subcategory"
+          formControlName="subcategoryId"
+          class="border-muted/20 bg-background text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition">
+          <option value="">Selecione (opcional)</option>
+          @for (sub of subcategories; track sub.id) {
+            <option [value]="sub.id">{{sub.name}}</option>
+          }
+        </select>
+      </div>
+      }
       }
       <div class="col-span-12">
         <label class="text-foreground mb-1.5 block text-xs font-semibold" for="bank">{{form.value.type === 'transfer' ? 'Banco de Origem' : 'Banco'}}</label>

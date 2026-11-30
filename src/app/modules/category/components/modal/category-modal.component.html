@@ -1,8 +1,10 @@
-<div class="border-muted/20 bg-card w-[480px] max-w-[95vw] rounded-xl border p-6 shadow-xl">
+<div class="border-muted/20 bg-card w-[500px] max-w-[95vw] rounded-xl border p-6 shadow-xl">
   <div class="mb-5 flex items-center justify-between">
     <div class="flex items-center gap-2">
-      <i class="fa-solid {{isEdit ? 'fa-pen-to-square' : 'fa-plus'}} text-primary text-base"></i>
-      <h2 class="text-foreground text-lg font-semibold">{{isEdit ? 'Editar Categoria' : 'Nova Categoria'}}</h2>
+      <i class="fa-solid {{ isEdit ? 'fa-pen-to-square' : 'fa-plus' }} text-primary text-base"></i>
+      <h2 class="text-foreground text-lg font-semibold">
+        {{ isEdit ? 'Editar Categoria' : (isSubcategory ? 'Nova Subcategoria' : 'Nova Categoria') }}
+      </h2>
     </div>
     <button
       type="button"
@@ -19,9 +21,28 @@
         <input
           id="name"
           type="text"
-          placeholder="Ex: Alimentação, Salário..."
+          placeholder="Ex: Alimentação, Supermercado, Salário..."
           formControlName="name"
           class="border-muted/20 bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition" />
+      </div>
+
+      <div class="col-span-12">
+        <label for="isSubcategory" class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-muted/20 bg-background px-3 py-2.5">
+          <span class="text-foreground text-xs font-semibold">É uma subcategoria?</span>
+          <span class="relative inline-flex shrink-0">
+            <input
+              id="isSubcategory"
+              type="checkbox"
+              role="switch"
+              [checked]="isSubcategory"
+              (change)="onToggleSubcategory($any($event.target).checked)"
+              class="peer sr-only" />
+            <span
+              class="h-6 w-11 rounded-full bg-slate-300 transition-colors dark:bg-slate-600 peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2"></span>
+            <span
+              class="absolute left-1 top-1 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
+          </span>
+        </label>
       </div>
 
       <div class="col-span-12">
@@ -29,13 +50,28 @@
         <select
           id="type"
           formControlName="type"
-          class="border-muted/20 bg-background text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition">
+          class="border-muted/20 bg-background text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition disabled:cursor-not-allowed disabled:opacity-60">
           <option value="income">Receita</option>
           <option value="expense">Despesa</option>
         </select>
       </div>
 
-      @if (form.get('type')?.value === 'expense') {
+      @if (isSubcategory) {
+        <div class="col-span-12">
+          <label class="text-foreground mb-1.5 block text-xs font-semibold" for="parentId">Categoria Pai</label>
+          <select
+            id="parentId"
+            formControlName="parentId"
+            class="border-muted/20 bg-background text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition">
+            <option value="">Selecione a categoria pai</option>
+            @for (cat of availableParentCategories; track cat.id) {
+              <option [value]="cat.id">{{ cat.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      @if (form.getRawValue().type === 'expense') {
         <div class="col-span-12 sm:col-span-6">
           <label class="text-foreground mb-1.5 block text-xs font-semibold" for="lifeCostClass">Custo de Vida</label>
           <select
@@ -98,13 +134,13 @@
       </app-button>
 
       @if (isEdit) {
-      <app-button (buttonClick)="update()" [isLoading]="isLoading" impact="bold" tone="primary" shape="rounded" size="medium">
-        <i class="fa-solid fa-check mr-1.5"></i> Salvar Alterações
-      </app-button>
+        <app-button (buttonClick)="update()" [isLoading]="isLoading" impact="bold" tone="primary" shape="rounded" size="medium">
+          <i class="fa-solid fa-check mr-1.5"></i> Salvar Alterações
+        </app-button>
       } @else {
-      <app-button (buttonClick)="create()" [isLoading]="isLoading" impact="bold" tone="primary" shape="rounded" size="medium">
-        <i class="fa-solid fa-check mr-1.5"></i> Salvar
-      </app-button>
+        <app-button (buttonClick)="create()" [isLoading]="isLoading" impact="bold" tone="primary" shape="rounded" size="medium">
+          <i class="fa-solid fa-check mr-1.5"></i> Salvar
+        </app-button>
       }
     </div>
   </form>

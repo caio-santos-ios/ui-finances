@@ -185,7 +185,14 @@
                 class="h-4 w-4 cursor-pointer rounded border-muted/40 bg-card text-primary focus:ring-primary" />
             </td>
           }
-          <td class="py-3 px-4 font-medium text-foreground">{{item.categoryName || "-"}}</td>
+          <td class="py-3 px-4 font-medium text-foreground">
+            <span>{{item.categoryName || "-"}}</span>
+            @if (item.subcategoryName) {
+              <span class="block text-xs font-normal text-muted-foreground">
+                <i class="fa-solid fa-turn-up rotate-90 text-[9px] mr-1"></i>{{ item.subcategoryName }}
+              </span>
+            }
+          </td>
           <td class="py-3 px-4 font-medium text-foreground">
             @if (item.type === 'transfer') {
             <span class="inline-flex items-center gap-1.5 whitespace-nowrap" [title]="'Origem: ' + (item.bankName || '-') + ' | Destino: ' + (item.destinationBankName || '-')">

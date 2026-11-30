@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Dialog } from '@angular/cdk/dialog';
+import Swal from 'sweetalert2';
 import { BreadcrumbComponent } from 'src/app/shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from 'src/app/shared/components/button/button.component';
-import { Dialog } from '@angular/cdk/dialog';
 import { CategoryModalComponent } from '../components/modal/category-modal.component';
-import { ResetPagination, TPagination } from 'src/app/shared/models/pagination';
 import { api } from 'src/app/shared/api/api';
-import Swal from 'sweetalert2';
 import { MyFinance } from 'src/app/core/utils/my-finance.util';
 
 @Component({
@@ -17,14 +16,12 @@ import { MyFinance } from 'src/app/core/utils/my-finance.util';
   imports: [CommonModule, FormsModule, BreadcrumbComponent, ButtonComponent],
 })
 export class CategoryComponent extends MyFinance implements OnInit {
-  constructor(
-    private dialog: Dialog
-  ) {
+  constructor(private dialog: Dialog) {
     super();
   }
 
-  pagination: TPagination = ResetPagination;
-  totalPages: any[] = [];
+  categories: any[] = [];
+  expandedIds = new Set<string>();
   loading = true;
   showFilters = false;
   filters = {
@@ -36,8 +33,21 @@ export class CategoryComponent extends MyFinance implements OnInit {
   sortColumn: string = '';
   sortDirection: 'asc' | 'desc' | '' = '';
 
+  get hasActiveFilters(): boolean {
+    return !!(
+      this.filters.name.trim() ||
+      this.filters.type ||
+      this.filters.startDate ||
+      this.filters.endDate
+    );
+  }
+
+  get totalSubcategoriesCount(): number {
+    return this.categories.reduce((acc, c) => acc + (c.subcategories?.length || 0), 0);
+  }
+
   async ngOnInit(): Promise<void> {
-    await this.loadData(1);
+    await this.loadData();
   }
 
   toggleFilters(): void {
@@ -45,7 +55,7 @@ export class CategoryComponent extends MyFinance implements OnInit {
   }
 
   async applyFilters(): Promise<void> {
-    await this.loadData(1);
+    await this.loadData();
   }
 
   async clearFilters(): Promise<void> {
@@ -55,32 +65,40 @@ export class CategoryComponent extends MyFinance implements OnInit {
       startDate: '',
       endDate: '',
     };
-    await this.loadData(1);
+    await this.loadData();
   }
 
-  async loadData(page: number) {
+  toggleExpand(id: string): void {
+    if (this.expandedIds.has(id)) {
+      this.expandedIds.delete(id);
+    } else {
+      this.expandedIds.add(id);
+    }
+    this.cdr.markForCheck();
+  }
+
+  isExpanded(id: string): boolean {
+    return this.hasActiveFilters || this.expandedIds.has(id);
+  }
+
+  async loadData(): Promise<void> {
     this.loading = true;
     this.cdr.markForCheck();
     try {
-      const params = new URLSearchParams({
-        deleted: 'false',
-        pageNumber: String(page),
-        pageSize: '10',
-      });
-
-      if (this.filters.name.trim()) params.append('regex$name', this.filters.name.trim());
+      const params = new URLSearchParams();
+      if (this.filters.name.trim()) params.append('name', this.filters.name.trim());
       if (this.filters.type) params.append('type', this.filters.type);
-      if (this.filters.startDate) params.append('gte$createdAt', this.filters.startDate);
-      if (this.filters.endDate) params.append('lte$createdAt', this.filters.endDate);
+      if (this.filters.startDate) params.append('startDate', this.filters.startDate);
+      if (this.filters.endDate) params.append('endDate', this.filters.endDate);
 
-      const { data } = await api.get(`/categories?${params.toString()}`);
-      this.pagination = data.data;
-      if (this.sortColumn && this.pagination.data?.length) {
-        const res = this.sortData(this.pagination.data, this.sortColumn, '', this.sortDirection);
-        this.pagination.data = res.list;
+      const query = params.toString();
+      const { data } = await api.get(`/categories/tree${query ? '?' + query : ''}`);
+      this.categories = data?.data ?? [];
+
+      if (this.sortColumn && this.categories.length) {
+        const inverted = this.sortDirection === 'desc' ? 'asc' : 'desc';
+        this.categories = this.sortData(this.categories, this.sortColumn, this.sortColumn, inverted).list;
       }
-      const count = Number(this.pagination.totalPages) || 0;
-      this.totalPages = Array.from({ length: count }, (_, i) => i + 1);
     } catch (error) {
       this.normalizeErr(error);
     } finally {
@@ -89,54 +107,35 @@ export class CategoryComponent extends MyFinance implements OnInit {
     }
   }
 
-  onPageChange(page: number) {
-    if (page < 1 || page > this.pagination.totalPages || page === this.pagination.currentPage) return;
-    this.loadData(page);
-  }
-
-  onSort(column: string) {
-    if (!this.pagination.data?.length) return;
-    const res = this.sortData(this.pagination.data, column, this.sortColumn, this.sortDirection);
-    this.pagination.data = res.list;
+  onSort(column: string): void {
+    if (!this.categories.length) return;
+    const res = this.sortData(this.categories, column, this.sortColumn, this.sortDirection);
+    this.categories = res.list;
     this.sortColumn = res.column;
     this.sortDirection = res.direction;
     this.cdr.markForCheck();
   }
 
-  get pages(): (number | '...')[] {
-    const { currentPage: c, totalPages: t } = this.pagination;
-
-    if (t <= 7) return Array.from({ length: t }, (_, i) => i + 1);
-
-    let start = Math.max(2, c - 1);
-    let end = Math.min(t - 1, c + 1);
-    if (c <= 3) end = 4;
-    if (c >= t - 2) start = t - 3;
-
-    const pages: (number | '...')[] = [1];
-    if (start > 2) pages.push('...');
-    for (let i = start; i <= end; i++) pages.push(i);
-    if (end < t - 1) pages.push('...');
-    pages.push(t);
-
-    return pages;
-  }
-
-  async openModal(id: string = '') {
-    const ref = this.dialog.open(CategoryModalComponent, { data: { id } });
+  async openModal(id: string = '', parentId: string = '', parentType: string = ''): Promise<void> {
+    const ref = this.dialog.open(CategoryModalComponent, {
+      data: { id, parentId, parentType },
+    });
 
     ref.closed.subscribe(async (result) => {
       if (result) {
-        await this.loadData(this.pagination.currentPage || 1);
+        if (parentId) this.expandedIds.add(parentId);
+        await this.loadData();
       }
     });
   }
 
-  async deleteConfirm(id: string) {
+  async deleteConfirm(id: string, isSubcategory: boolean = false): Promise<void> {
     try {
       const result = await Swal.fire({
-        title: 'Excluir categoria?',
-        text: 'Deseja realmente excluir a categoria?',
+        title: isSubcategory ? 'Excluir subcategoria?' : 'Excluir categoria?',
+        text: isSubcategory
+          ? 'Deseja realmente excluir esta subcategoria?'
+          : 'Deseja realmente excluir esta categoria?',
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: 'Excluir',
@@ -153,12 +152,9 @@ export class CategoryComponent extends MyFinance implements OnInit {
       });
       if (!result.isConfirmed) return;
 
-      await api.delete(`/categories/${id}`);
-      const isLastItemOnPage = this.pagination.data?.length === 1;
-      const targetPage = isLastItemOnPage && this.pagination.currentPage > 1
-        ? this.pagination.currentPage - 1
-        : (this.pagination.currentPage || 1);
-      await this.loadData(targetPage);
+      const { data } = await api.delete(`/categories/${id}`);
+      this.toastSuccess(data?.message || 'Categoria excluída com sucesso.');
+      await this.loadData();
     } catch (error) {
       this.normalizeErr(error);
     }

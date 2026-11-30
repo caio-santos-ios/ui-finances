@@ -69,7 +69,7 @@
   </div>
   <p class="text-muted-foreground mt-4 text-sm font-medium">Carregando categorias...</p>
 </div>
-} @else if (pagination.totalCount > 0) {
+} @else if (categories.length > 0) {
 <div class="border-muted/20 bg-background flex min-w-full flex-col rounded-xl border p-2">
   <div
     style="max-height: calc(100vh - 15rem);"
@@ -112,82 +112,182 @@
         </tr>
       </thead>
       <tbody class="divide-muted/10 divide-y text-sm">
-        @for (item of pagination.data; track $index) {
-        <tr class="hover:bg-card/50 transition-colors">
-          <td class="py-3 px-4 font-medium text-foreground">{{item.name}}</td>
-          <td class="py-3 px-4">
-            @if (item.type === 'income') {
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-              <i class="fa-solid fa-arrow-trend-up text-[10px]"></i> Receita
-            </span>
-            } @else {
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-600 dark:text-rose-400">
-              <i class="fa-solid fa-arrow-trend-down text-[10px]"></i> Despesa
-            </span>
-            }
-          </td>
-          <td class="py-3 px-4">
-            @if (item.irTreatment === 'TAXABLE_INCOME') {
-              <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
-                <i class="fa-solid fa-circle-dot text-[9px]"></i> Tributável
-              </span>
-            } @else if (item.irTreatment === 'EXEMPT_INCOME') {
-              <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-500">
-                <i class="fa-solid fa-circle-dot text-[9px]"></i> Isento
-              </span>
-            } @else if (item.irTreatment === 'EXCLUSIVE_INCOME') {
-              <span class="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-xs font-medium text-purple-400">
-                <i class="fa-solid fa-circle-dot text-[9px]"></i> Exclusivo
-              </span>
-            } @else if (item.irTreatment === 'DEDUCTION') {
-              <span class="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-400">
-                <i class="fa-solid fa-receipt text-[9px]"></i> Dedução
-              </span>
-            } @else {
-              <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500" title="Sem tratamento de IR definido. Lançamentos nesta categoria gerarão pendência no IR.">
-                <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> Não definido
-              </span>
-            }
-          </td>
-          <td class="py-3 px-4">
-            @if (item.type === 'expense' || item.type === 'saida') {
-              @if (item.lifeCostClass === 'ESSENTIAL') {
-                <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-500">
-                  <i class="fa-solid fa-shield-halved text-[10px]"></i> Essencial
-                  <span class="text-[10px] text-muted-foreground">({{ item.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})</span>
-                </span>
-              } @else if (item.lifeCostClass === 'EXCLUDED') {
-                <span class="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                  <i class="fa-solid fa-ban text-[10px]"></i> Excluído
+        @for (item of categories; track item.id) {
+          <!-- Categoria Principal -->
+          <tr class="hover:bg-card/50 transition-colors">
+            <td class="py-3 px-4 font-semibold text-foreground">
+              <div class="flex items-center gap-2">
+                @if (item.subcategories?.length > 0) {
+                  <button
+                    type="button"
+                    (click)="toggleExpand(item.id)"
+                    class="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                    [title]="isExpanded(item.id) ? 'Recolher subcategorias' : 'Expandir subcategorias'">
+                    <i class="fa-solid text-[11px] transition-transform" [class]="isExpanded(item.id) ? 'fa-chevron-down' : 'fa-chevron-right'"></i>
+                  </button>
+                } @else {
+                  <span class="inline-block w-6"></span>
+                }
+                <span>{{ item.name }}</span>
+                @if (item.subcategories?.length > 0) {
+                  <span class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                    {{ item.subcategories.length }} {{ item.subcategories.length === 1 ? 'subcategoria' : 'subcategorias' }}
+                  </span>
+                }
+              </div>
+            </td>
+            <td class="py-3 px-4">
+              @if (item.type === 'income') {
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                  <i class="fa-solid fa-arrow-trend-up text-[10px]"></i> Receita
                 </span>
               } @else {
-                <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500">
-                  <i class="fa-solid fa-cart-shopping text-[10px]"></i> Discricionário
-                  <span class="text-[10px] text-muted-foreground">({{ item.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})</span>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-600 dark:text-rose-400">
+                  <i class="fa-solid fa-arrow-trend-down text-[10px]"></i> Despesa
                 </span>
               }
-            } @else {
-              <span class="text-xs text-muted-foreground">-</span>
+            </td>
+            <td class="py-3 px-4">
+              @if (item.irTreatment === 'TAXABLE_INCOME') {
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-500">
+                  <i class="fa-solid fa-circle-dot text-[9px]"></i> Tributável
+                </span>
+              } @else if (item.irTreatment === 'EXEMPT_INCOME') {
+                <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-500">
+                  <i class="fa-solid fa-circle-dot text-[9px]"></i> Isento
+                </span>
+              } @else if (item.irTreatment === 'EXCLUSIVE_INCOME') {
+                <span class="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-xs font-medium text-purple-400">
+                  <i class="fa-solid fa-circle-dot text-[9px]"></i> Exclusivo
+                </span>
+              } @else if (item.irTreatment === 'DEDUCTION') {
+                <span class="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-xs font-medium text-indigo-400">
+                  <i class="fa-solid fa-receipt text-[9px]"></i> Dedução
+                </span>
+              } @else {
+                <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500" title="Sem tratamento de IR definido. Lançamentos nesta categoria gerarão pendência no IR.">
+                  <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> Não definido
+                </span>
+              }
+            </td>
+            <td class="py-3 px-4">
+              @if (item.type === 'expense' || item.type === 'saida') {
+                @if (item.lifeCostClass === 'ESSENTIAL') {
+                  <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-500">
+                    <i class="fa-solid fa-shield-halved text-[10px]"></i> Essencial
+                    <span class="text-[10px] text-muted-foreground">({{ item.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})</span>
+                  </span>
+                } @else if (item.lifeCostClass === 'EXCLUDED') {
+                  <span class="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                    <i class="fa-solid fa-ban text-[10px]"></i> Excluído
+                  </span>
+                } @else {
+                  <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500">
+                    <i class="fa-solid fa-cart-shopping text-[10px]"></i> Discricionário
+                    <span class="text-[10px] text-muted-foreground">({{ item.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})</span>
+                  </span>
+                }
+              } @else {
+                <span class="text-xs text-muted-foreground">-</span>
+              }
+            </td>
+            <td class="py-3 px-4 text-xs text-muted-foreground">{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">
+              <button
+                type="button"
+                (click)="openModal('', item.id, item.type)"
+                class="mr-1 inline-flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+                title="Adicionar Subcategoria">
+                <i class="fa-solid fa-plus text-[10px]"></i> Subcategoria
+              </button>
+              <button
+                type="button"
+                (click)="openModal(item.id)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                title="Editar Categoria">
+                <i class="fa-solid fa-pen-to-square text-sm"></i>
+              </button>
+              <button
+                type="button"
+                (click)="deleteConfirm(item.id, false)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+                title="Excluir Categoria">
+                <i class="fa-solid fa-trash text-sm"></i>
+              </button>
+            </td>
+          </tr>
+
+          <!-- Subcategorias Aninhadas -->
+          @if (item.subcategories?.length > 0 && isExpanded(item.id)) {
+            @for (sub of item.subcategories; track sub.id) {
+              <tr class="bg-card/30 hover:bg-card/60 transition-colors">
+                <td class="py-2.5 pl-12 pr-4 text-foreground/90 text-sm">
+                  <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-turn-up rotate-90 text-xs text-muted-foreground/50"></i>
+                    <span>{{ sub.name }}</span>
+                  </div>
+                </td>
+                <td class="py-2.5 px-4">
+                  @if (sub.type === 'income') {
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <i class="fa-solid fa-arrow-trend-up text-[9px]"></i> Receita
+                    </span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                      <i class="fa-solid fa-arrow-trend-down text-[9px]"></i> Despesa
+                    </span>
+                  }
+                </td>
+                <td class="py-2.5 px-4">
+                  @if (sub.irTreatment === 'TAXABLE_INCOME') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-500">Tributável</span>
+                  } @else if (sub.irTreatment === 'EXEMPT_INCOME') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[11px] font-medium text-blue-500">Isento</span>
+                  } @else if (sub.irTreatment === 'EXCLUSIVE_INCOME') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[11px] font-medium text-purple-400">Exclusivo</span>
+                  } @else if (sub.irTreatment === 'DEDUCTION') {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-400">Dedução</span>
+                  } @else {
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-500">Não definido</span>
+                  }
+                </td>
+                <td class="py-2.5 px-4">
+                  @if (sub.type === 'expense' || sub.type === 'saida') {
+                    @if (sub.lifeCostClass === 'ESSENTIAL') {
+                      <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[11px] font-medium text-blue-500">
+                        Essencial ({{ sub.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})
+                      </span>
+                    } @else if (sub.lifeCostClass === 'EXCLUDED') {
+                      <span class="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Excluído</span>
+                    } @else {
+                      <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-500">
+                        Discricionário ({{ sub.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})
+                      </span>
+                    }
+                  } @else {
+                    <span class="text-xs text-muted-foreground">-</span>
+                  }
+                </td>
+                <td class="py-2.5 px-4 text-xs text-muted-foreground">{{ sub.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    (click)="openModal(sub.id)"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                    title="Editar Subcategoria">
+                    <i class="fa-solid fa-pen-to-square text-sm"></i>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="deleteConfirm(sub.id, true)"
+                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+                    title="Excluir Subcategoria">
+                    <i class="fa-solid fa-trash text-sm"></i>
+                  </button>
+                </td>
+              </tr>
             }
-          </td>
-          <td class="py-3 px-4 text-xs text-muted-foreground">{{item.createdAt | date: 'dd/MM/yyyy HH:mm'}}</td>
-          <td class="py-3 px-4 text-right">
-            <button
-              type="button"
-              (click)="openModal(item.id)"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              title="Editar Categoria">
-              <i class="fa-solid fa-pen-to-square text-sm"></i>
-            </button>
-            <button
-              type="button"
-              (click)="deleteConfirm(item.id)"
-              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              title="Excluir Categoria">
-              <i class="fa-solid fa-trash text-sm"></i>
-            </button>
-          </td>
-        </tr>
+          }
         }
       </tbody>
     </table>
@@ -195,46 +295,21 @@
 </div>
 
 <div
-  class="flex flex-col gap-3 px-5 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 rounded-b-xl sm:flex-row sm:items-center sm:justify-between">
+  class="flex flex-col gap-3 px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 rounded-b-xl sm:flex-row sm:items-center sm:justify-between">
   <span class="shrink-0 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
-    Página <strong>{{ pagination.currentPage }}</strong> de <strong>{{ pagination.totalPages }}</strong>
-    ({{ pagination.totalCount }} no total)
-  </span>
-
-  <div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
-    <button type="button" (click)="onPageChange(pagination.currentPage - 1)" [disabled]="pagination.currentPage <= 1"
-      class="inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-      <i class="fa-solid fa-chevron-left text-[10px]"></i> Anterior
-    </button>
-
-    @for (p of pages; track $index) {
-      @if (p === '...') {
-        <span class="px-1 text-xs text-slate-400">…</span>
-      } @else {
-        <button type="button" (click)="onPageChange(+p)" [attr.aria-current]="p === pagination.currentPage ? 'page' : null"
-          class="min-w-7 px-2 py-1 text-xs font-semibold rounded border transition-colors"
-          [class]="p === pagination.currentPage
-            ? 'border-primary bg-primary text-primary-foreground'
-            : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'">
-          {{ p }}
-        </button>
-      }
+    <strong>{{ categories.length }}</strong> {{ categories.length === 1 ? 'categoria principal' : 'categorias principais' }}
+    @if (totalSubcategoriesCount > 0) {
+      &bull; <strong>{{ totalSubcategoriesCount }}</strong> {{ totalSubcategoriesCount === 1 ? 'subcategoria' : 'subcategorias' }}
     }
-
-    <button type="button" (click)="onPageChange(pagination.currentPage + 1)"
-      [disabled]="pagination.currentPage >= pagination.totalPages"
-      class="inline-flex shrink-0 items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
-      Próxima <i class="fa-solid fa-chevron-right text-[10px]"></i>
-    </button>
-  </div>
+  </span>
 </div>
 } @else {
 <div class="border-muted/20 bg-background flex flex-col items-center justify-center rounded-xl border p-12 text-center">
   <div class="bg-muted flex h-14 w-14 items-center justify-center rounded-full text-muted-foreground mb-4">
-    <i class="fa-solid fa-tags text-xl"></i>
+    <i class="fa-solid fa-layer-group text-xl"></i>
   </div>
-  <h3 class="text-foreground text-base font-semibold">Nenhuma categoria encontrada</h3>
-  <p class="text-muted-foreground text-sm mt-1 mb-4">Comece adicionando uma nova categoria para suas finanças.</p>
+  <h3 class="text-foreground text-base font-semibold">Nenhuma categoria cadastrada</h3>
+  <p class="text-muted-foreground text-sm mt-1 mb-5">Comece adicionando sua primeira categoria.</p>
   <app-button (buttonClick)="openModal()" impact="bold" tone="primary" shape="rounded" size="medium">
     <i class="fa-solid fa-plus mr-1.5"></i> Adicionar Categoria
   </app-button>
