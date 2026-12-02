@@ -24,7 +24,15 @@ export class OperationModalComponent extends MyFinance implements OnInit {
   operation: any = {};
   categories: any[] = [];
   banks: any[] = [];
+  attachments: any[] = [];
   isLoading = false;
+  isUploadingAttachment = false;
+  deletingAttachmentId: string | null = null;
+  tempParentId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+  get activeParentId(): string {
+    return this.dialogData?.id || this.tempParentId;
+  }
 
   get isEdit() {
     return !!this.dialogData?.id;
@@ -68,7 +76,10 @@ export class OperationModalComponent extends MyFinance implements OnInit {
 
     await this.getBanks();
     if (this.dialogData?.id) {
-      await this.getById(this.dialogData.id);
+      await Promise.all([
+        this.getById(this.dialogData.id),
+        this.loadAttachments(this.dialogData.id),
+      ]);
     } else {
       await this.getCategories();
     }
@@ -158,11 +169,113 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     }
   }
 
-  private buildPayload() {
+  async loadAttachments(parentId: string) {
+    try {
+      const { data } = await api.get(`/attachments/select?deleted=false&parent=operations&parentId=${encodeURIComponent(parentId)}`);
+      this.attachments = data?.data ?? [];
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.cdr.markForCheck();
+    }
+  }
+
+  async onFilesSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (files.length === 0 || this.isUploadingAttachment) return;
+
+    this.isUploadingAttachment = true;
+    this.cdr.markForCheck();
+    let uploadedCount = 0;
+
+    try {
+      for (const file of files) {
+        if (file.size > 15 * 1024 * 1024) {
+          this.toastWarning(`"${file.name}" excede o limite máximo de 15 MB.`);
+          continue;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('parent', 'operations');
+        formData.append('parentId', this.activeParentId);
+
+        const { data } = await api.post('/attachments', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          timeout: 60000,
+        });
+
+        if (data?.data) {
+          this.attachments = [data.data, ...this.attachments];
+          uploadedCount++;
+        }
+      }
+
+      if (uploadedCount > 0) {
+        this.toastSuccess(uploadedCount === 1 ? 'Anexo enviado com sucesso.' : `${uploadedCount} anexos enviados com sucesso.`);
+      }
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.isUploadingAttachment = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async deleteAttachment(att: any) {
+    if (!att?.id || this.deletingAttachmentId) return;
+    this.deletingAttachmentId = att.id;
+    this.cdr.markForCheck();
+    try {
+      await api.delete(`/attachments/${att.id}`);
+      this.attachments = this.attachments.filter((a) => a.id !== att.id);
+      this.toastSuccess('Anexo removido.');
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.deletingAttachmentId = null;
+      this.cdr.markForCheck();
+    }
+  }
+
+  isImageAttachment(att: any): boolean {
+    const ct = String(att?.contentType || '').toLowerCase();
+    if (ct.startsWith('image/')) return true;
+    const target = String(att?.fileName || att?.uri || '').toLowerCase();
+    return /\.(jpg|jpeg|png|webp|gif|bmp)(\?|$)/.test(target);
+  }
+
+  isPdfAttachment(att: any): boolean {
+    const ct = String(att?.contentType || '').toLowerCase();
+    if (ct === 'application/pdf') return true;
+    const target = String(att?.fileName || att?.uri || '').toLowerCase();
+    return /\.pdf(\?|$)/.test(target);
+  }
+
+  getAttachmentName(att: any): string {
+    if (att?.fileName) return att.fileName;
+    const uri = String(att?.uri || '');
+    const parts = uri.split('/');
+    return decodeURIComponent(parts[parts.length - 1] || 'Anexo');
+  }
+
+  formatFileSize(bytes: number): string {
+    if (!bytes || bytes <= 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  private buildPayload(includeTempParent: boolean = false) {
     const body = { ...this.form.value };
     if (!body.value) body.value = 0;
     if (!body.repeat) body.recurrence = '';
     body.subcategoryId = body.type !== 'transfer' && body.subcategoryId ? body.subcategoryId : null;
+    if (includeTempParent && this.attachments.length > 0) {
+      body.parentId = this.tempParentId;
+    }
     const time = body.time || '00:00';
     body.createdAt = `${body.createdAt}T${time}:00Z`;
     delete body.time;
@@ -173,7 +286,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     if (this.isLoading) return;
     this.isLoading = true;
     try {
-      const body = this.buildPayload();
+      const body = this.buildPayload(true);
       await api.post('/operations', body);
       this.dialog.close(true);
     } catch (error) {
