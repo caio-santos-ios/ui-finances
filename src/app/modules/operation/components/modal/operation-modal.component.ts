@@ -22,6 +22,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
 
   form!: FormGroup;
   operation: any = {};
+  activeTab: 'general' | 'attachments' = 'general';
   categories: any[] = [];
   banks: any[] = [];
   attachments: any[] = [];

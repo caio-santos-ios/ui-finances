@@ -12,7 +12,38 @@
     </button>
   </div>
 
+  <!-- Abas -->
+  <div class="mb-5 flex items-end gap-1 border-b border-muted/20">
+    <button
+      type="button"
+      (click)="activeTab = 'general'"
+      class="inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-xs font-semibold transition-colors"
+      [class]="activeTab === 'general'
+        ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
+        : 'text-muted-foreground hover:text-foreground'">
+      <i class="fa-solid fa-file-lines text-xs"></i>
+      <span>Dados Gerais</span>
+    </button>
+
+    <button
+      type="button"
+      (click)="activeTab = 'attachments'"
+      class="inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-xs font-semibold transition-colors"
+      [class]="activeTab === 'attachments'
+        ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
+        : 'text-muted-foreground hover:text-foreground'">
+      <i class="fa-solid fa-paperclip text-xs"></i>
+      <span>Anexos</span>
+      @if (attachments.length > 0) {
+        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/15 px-1.5 text-[10px] font-bold text-primary">
+          {{ attachments.length }}
+        </span>
+      }
+    </button>
+  </div>
+
   <form [formGroup]="form">
+    @if (activeTab === 'general') {
     <div class="grid grid-cols-12 gap-4">
       <div class="col-span-12">
         <label class="text-foreground mb-1.5 block text-xs font-semibold" for="type">Tipo</label>
@@ -120,88 +151,6 @@
           class="border-muted/20 bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition" />
       </div>
 
-      <!-- Anexos (Fotos, PDF e Planilhas) -->
-      <div class="col-span-12">
-        <div class="mb-1.5 flex items-center justify-between">
-          <label class="text-foreground text-xs font-semibold">Anexos (Fotos, PDF, Planilhas)</label>
-          @if (attachments.length > 0) {
-            <span class="text-muted-foreground text-[11px]">{{ attachments.length }} {{ attachments.length === 1 ? 'arquivo' : 'arquivos' }}</span>
-          }
-        </div>
-
-        <label
-          for="operationAttachments"
-          class="border-muted/30 bg-background hover:border-primary/60 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-          [class.opacity-50]="isUploadingAttachment"
-          [class.pointer-events-none]="isUploadingAttachment">
-          <input
-            id="operationAttachments"
-            type="file"
-            multiple
-            accept="image/*,.pdf,.xlsx,.xls,.csv,.ods"
-            (change)="onFilesSelected($event)"
-            class="hidden" />
-          @if (isUploadingAttachment) {
-            <i class="fa-solid fa-spinner fa-spin text-primary"></i>
-            <span>Enviando arquivo(s)...</span>
-          } @else {
-            <i class="fa-solid fa-paperclip text-primary"></i>
-            <span>Clique para anexar fotos, PDF ou planilhas (máx. 15 MB)</span>
-          }
-        </label>
-
-        @if (attachments.length > 0) {
-          <div class="mt-2 space-y-1.5">
-            @for (att of attachments; track att.id) {
-              <div class="border-muted/20 bg-background flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5">
-                <a
-                  [href]="att.uri"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex min-w-0 flex-1 items-center gap-2.5 hover:opacity-80 transition-opacity">
-                  @if (isImageAttachment(att)) {
-                    <img [src]="att.uri" [alt]="getAttachmentName(att)" class="h-8 w-8 shrink-0 rounded object-cover border border-muted/20" />
-                  } @else if (isPdfAttachment(att)) {
-                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-rose-500/10 text-rose-500">
-                      <i class="fa-solid fa-file-pdf text-sm"></i>
-                    </div>
-                  } @else {
-                    <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-emerald-500/10 text-emerald-500">
-                      <i class="fa-solid fa-file-excel text-sm"></i>
-                    </div>
-                  }
-                  <div class="min-w-0 flex-1">
-                    <p class="text-foreground truncate text-xs font-medium" [title]="getAttachmentName(att)">{{ getAttachmentName(att) }}</p>
-                    @if (att.size) {
-                      <p class="text-muted-foreground text-[10px]">{{ formatFileSize(att.size) }}</p>
-                    }
-                  </div>
-                </a>
-
-                <div class="flex shrink-0 items-center gap-1">
-                  <a
-                    [href]="att.uri"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
-                    title="Abrir / Baixar anexo">
-                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
-                  </a>
-                  <button
-                    type="button"
-                    (click)="deleteAttachment(att)"
-                    [disabled]="deletingAttachmentId === att.id"
-                    class="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors disabled:opacity-40"
-                    title="Remover anexo">
-                    <i class="fa-solid {{ deletingAttachmentId === att.id ? 'fa-spinner fa-spin' : 'fa-trash' }} text-xs"></i>
-                  </button>
-                </div>
-              </div>
-            }
-          </div>
-        }
-      </div>
-
       @if (isDeductibleCategory) {
         <div class="col-span-12 sm:col-span-6">
           <label class="text-foreground mb-1.5 block text-xs font-semibold" for="payeeName">Prestador / Favorecido (IR)</label>
@@ -252,6 +201,88 @@
       }
       }
     </div>
+    } @else {
+    <div class="space-y-4">
+      <label
+        for="operationAttachments"
+        class="border-muted/30 bg-background hover:border-primary/60 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed px-4 py-7 text-center text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+        [class.opacity-50]="isUploadingAttachment"
+        [class.pointer-events-none]="isUploadingAttachment">
+        <input
+          id="operationAttachments"
+          type="file"
+          multiple
+          accept="image/*,.pdf,.xlsx,.xls,.csv,.ods"
+          (change)="onFilesSelected($event)"
+          class="hidden" />
+        @if (isUploadingAttachment) {
+          <i class="fa-solid fa-spinner fa-spin text-2xl text-primary"></i>
+          <span>Enviando arquivo(s)...</span>
+        } @else {
+          <div class="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <i class="fa-solid fa-cloud-arrow-up text-lg"></i>
+          </div>
+          <span class="text-foreground font-semibold">Clique para anexar arquivos</span>
+          <span class="text-[11px] text-muted-foreground">Fotos (JPG, PNG, WEBP), PDF ou Planilhas (XLSX, XLS, CSV, ODS) &bull; máx. 15 MB</span>
+        }
+      </label>
+
+      @if (attachments.length > 0) {
+        <div class="space-y-2 max-h-[260px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+          @for (att of attachments; track att.id) {
+            <div class="border-muted/20 bg-background flex items-center justify-between gap-2.5 rounded-lg border px-3 py-2">
+              <a
+                [href]="att.uri"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex min-w-0 flex-1 items-center gap-3 hover:opacity-80 transition-opacity">
+                @if (isImageAttachment(att)) {
+                  <img [src]="att.uri" [alt]="getAttachmentName(att)" class="h-10 w-10 shrink-0 rounded-md object-cover border border-muted/20" />
+                } @else if (isPdfAttachment(att)) {
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-rose-500/10 text-rose-500">
+                    <i class="fa-solid fa-file-pdf text-base"></i>
+                  </div>
+                } @else {
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-500">
+                    <i class="fa-solid fa-file-excel text-base"></i>
+                  </div>
+                }
+                <div class="min-w-0 flex-1">
+                  <p class="text-foreground truncate text-xs font-semibold" [title]="getAttachmentName(att)">{{ getAttachmentName(att) }}</p>
+                  @if (att.size) {
+                    <p class="text-muted-foreground text-[11px]">{{ formatFileSize(att.size) }}</p>
+                  }
+                </div>
+              </a>
+
+              <div class="flex shrink-0 items-center gap-1">
+                <a
+                  [href]="att.uri"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                  title="Abrir / Baixar anexo">
+                  <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                </a>
+                <button
+                  type="button"
+                  (click)="deleteAttachment(att)"
+                  [disabled]="deletingAttachmentId === att.id"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors disabled:opacity-40"
+                  title="Remover anexo">
+                  <i class="fa-solid {{ deletingAttachmentId === att.id ? 'fa-spinner fa-spin' : 'fa-trash' }} text-xs"></i>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="rounded-lg border border-muted/15 bg-background/50 py-6 text-center">
+          <p class="text-muted-foreground text-xs">Nenhum arquivo anexado a esta operação.</p>
+        </div>
+      }
+    </div>
+    }
 
     <div class="mt-6 flex justify-end gap-2">
       <app-button (buttonClick)="close()" impact="bold" tone="light" shape="rounded" size="medium">
