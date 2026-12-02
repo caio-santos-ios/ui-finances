@@ -1,48 +1,52 @@
-<div class="border-muted/20 bg-card w-[520px] max-w-[95vw] max-h-[90vh] overflow-y-auto rounded-xl border p-6 shadow-xl scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-  <div class="mb-5 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <i class="fa-solid {{isEdit ? 'fa-pen-to-square' : 'fa-plus'}} text-primary text-base"></i>
-      <h2 class="text-foreground text-lg font-semibold">{{isEdit ? 'Editar Operação' : 'Nova Operação'}}</h2>
+<div class="border-muted/20 bg-card flex w-[520px] max-w-[95vw] max-h-[90vh] flex-col overflow-hidden rounded-xl border shadow-xl">
+  <!-- Header + Abas fixos -->
+  <div class="shrink-0 px-6 pt-6">
+    <div class="mb-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid {{isEdit ? 'fa-pen-to-square' : 'fa-plus'}} text-primary text-base"></i>
+        <h2 class="text-foreground text-lg font-semibold">{{isEdit ? 'Editar Operação' : 'Nova Operação'}}</h2>
+      </div>
+      <button
+        type="button"
+        (click)="close()"
+        class="text-muted-foreground hover:bg-muted hover:text-foreground flex h-8 w-8 items-center justify-center rounded-lg transition-colors">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
     </div>
-    <button
-      type="button"
-      (click)="close()"
-      class="text-muted-foreground hover:bg-muted hover:text-foreground flex h-8 w-8 items-center justify-center rounded-lg transition-colors">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
+
+    <!-- Abas -->
+    <div class="flex items-end gap-1 border-b border-muted/20">
+      <button
+        type="button"
+        (click)="activeTab = 'general'"
+        class="inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-xs font-semibold transition-colors"
+        [class]="activeTab === 'general'
+          ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
+          : 'text-muted-foreground hover:text-foreground'">
+        <i class="fa-solid fa-file-lines text-xs"></i>
+        <span>Dados Gerais</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="activeTab = 'attachments'"
+        class="inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-xs font-semibold transition-colors"
+        [class]="activeTab === 'attachments'
+          ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
+          : 'text-muted-foreground hover:text-foreground'">
+        <i class="fa-solid fa-paperclip text-xs"></i>
+        <span>Anexos</span>
+        @if (attachments.length > 0) {
+          <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/15 px-1.5 text-[10px] font-bold text-primary">
+            {{ attachments.length }}
+          </span>
+        }
+      </button>
+    </div>
   </div>
 
-  <!-- Abas -->
-  <div class="mb-5 flex items-end gap-1 border-b border-muted/20">
-    <button
-      type="button"
-      (click)="activeTab = 'general'"
-      class="inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-xs font-semibold transition-colors"
-      [class]="activeTab === 'general'
-        ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
-        : 'text-muted-foreground hover:text-foreground'">
-      <i class="fa-solid fa-file-lines text-xs"></i>
-      <span>Dados Gerais</span>
-    </button>
-
-    <button
-      type="button"
-      (click)="activeTab = 'attachments'"
-      class="inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-xs font-semibold transition-colors"
-      [class]="activeTab === 'attachments'
-        ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
-        : 'text-muted-foreground hover:text-foreground'">
-      <i class="fa-solid fa-paperclip text-xs"></i>
-      <span>Anexos</span>
-      @if (attachments.length > 0) {
-        <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/15 px-1.5 text-[10px] font-bold text-primary">
-          {{ attachments.length }}
-        </span>
-      }
-    </button>
-  </div>
-
-  <form [formGroup]="form">
+  <!-- Corpo rolável -->
+  <form [formGroup]="form" class="flex-1 min-h-0 overflow-y-auto px-6 py-4 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
     @if (activeTab === 'general') {
     <div class="grid grid-cols-12 gap-4">
       <div class="col-span-12">
@@ -283,21 +287,22 @@
       }
     </div>
     }
-
-    <div class="mt-6 flex justify-end gap-2">
-      <app-button (buttonClick)="close()" impact="bold" tone="light" shape="rounded" size="medium">
-        <i class="fa-solid fa-xmark mr-1.5"></i> Cancelar
-      </app-button>
-
-      @if (isEdit) {
-      <app-button (buttonClick)="update()" [isLoading]="isLoading" impact="bold" tone="primary" shape="rounded" size="medium">
-        <i class="fa-solid fa-check mr-1.5"></i> Salvar Alterações
-      </app-button>
-      } @else {
-      <app-button (buttonClick)="create()" [isLoading]="isLoading" impact="bold" tone="primary" shape="rounded" size="medium">
-        <i class="fa-solid fa-check mr-1.5"></i> Salvar
-      </app-button>
-      }
-    </div>
   </form>
+
+  <!-- Footer fixo -->
+  <div class="shrink-0 border-t border-muted/15 px-6 py-4 flex justify-end gap-2">
+    <app-button (buttonClick)="close()" impact="bold" tone="light" shape="rounded" size="medium">
+      <i class="fa-solid fa-xmark mr-1.5"></i> Cancelar
+    </app-button>
+
+    @if (isEdit) {
+    <app-button (buttonClick)="update()" [isLoading]="isLoading" impact="bold" tone="primary" shape="rounded" size="medium">
+      <i class="fa-solid fa-check mr-1.5"></i> Salvar Alterações
+    </app-button>
+    } @else {
+    <app-button (buttonClick)="create()" [isLoading]="isLoading" impact="bold" tone="primary" shape="rounded" size="medium">
+      <i class="fa-solid fa-check mr-1.5"></i> Salvar
+    </app-button>
+    }
+  </div>
 </div>
