@@ -241,10 +241,18 @@
                 rel="noopener noreferrer"
                 class="flex min-w-0 flex-1 items-center gap-3 hover:opacity-80 transition-opacity">
                 @if (isImageAttachment(att)) {
-                  <img [src]="att.uri" [alt]="getAttachmentName(att)" class="h-10 w-10 shrink-0 rounded-md object-cover border border-muted/20" />
+                  <img
+                    [src]="att.uri"
+                    [alt]="getAttachmentName(att)"
+                    (error)="onImageError(att.id)"
+                    class="h-10 w-10 shrink-0 rounded-md object-cover border border-muted/20" />
                 } @else if (isPdfAttachment(att)) {
                   <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-rose-500/10 text-rose-500">
                     <i class="fa-solid fa-file-pdf text-base"></i>
+                  </div>
+                } @else if (isHeicOrFallbackImage(att)) {
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-blue-500/10 text-blue-400">
+                    <i class="fa-solid fa-file-image text-base"></i>
                   </div>
                 } @else {
                   <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-500">

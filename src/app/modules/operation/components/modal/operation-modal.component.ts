@@ -29,6 +29,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
   isLoading = false;
   isUploadingAttachment = false;
   deletingAttachmentId: string | null = null;
+  failedImageIds = new Set<string>();
   tempParentId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
   get activeParentId(): string {
@@ -242,10 +243,26 @@ export class OperationModalComponent extends MyFinance implements OnInit {
   }
 
   isImageAttachment(att: any): boolean {
+    if (att?.id && this.failedImageIds.has(att.id)) return false;
+    const target = String(att?.uri || att?.fileName || '').toLowerCase();
+    if (/\.(heic|heif)(\?|$)/.test(target)) return false;
     const ct = String(att?.contentType || '').toLowerCase();
-    if (ct.startsWith('image/')) return true;
-    const target = String(att?.fileName || att?.uri || '').toLowerCase();
+    if (ct.startsWith('image/') && !ct.includes('heic') && !ct.includes('heif')) return true;
     return /\.(jpg|jpeg|png|webp|gif|bmp)(\?|$)/.test(target);
+  }
+
+  isHeicOrFallbackImage(att: any): boolean {
+    if (att?.id && this.failedImageIds.has(att.id)) return true;
+    const ct = String(att?.contentType || '').toLowerCase();
+    const target = String(att?.fileName || att?.uri || '').toLowerCase();
+    return ct.startsWith('image/') || /\.(heic|heif|jpg|jpeg|png|webp|gif|bmp)(\?|$)/.test(target);
+  }
+
+  onImageError(id: string): void {
+    if (id) {
+      this.failedImageIds.add(id);
+      this.cdr.markForCheck();
+    }
   }
 
   isPdfAttachment(att: any): boolean {
