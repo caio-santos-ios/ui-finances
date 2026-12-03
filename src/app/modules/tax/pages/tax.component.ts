@@ -77,7 +77,12 @@ export class TaxComponent extends MyFinance implements OnInit {
     this.cdr.markForCheck();
     try {
       const year = Number(this.baseYear);
-      const { data } = await api.get(`/tax/${year}/preview?baseYear=${year}`);
+      const params = new URLSearchParams({ baseYear: String(year) });
+      if (this.sortColumn && this.sortDirection) {
+        params.append('orderBy', this.sortColumn);
+        params.append('sort', this.sortDirection);
+      }
+      const { data } = await api.get(`/tax/${year}/preview?${params.toString()}`);
       const payload = data?.data ?? data;
       if (payload) {
         this.preview = {
@@ -115,7 +120,11 @@ export class TaxComponent extends MyFinance implements OnInit {
     this.sortDirection =
       this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
     this.sortColumn = column;
-    this.cdr.markForCheck();
+    if (this.activeTab === 'snapshots') {
+      this.loadSnapshots();
+    } else {
+      this.loadData();
+    }
   }
 
   get uniqueIncomeCategories(): string[] {
@@ -140,7 +149,7 @@ export class TaxComponent extends MyFinance implements OnInit {
 
   filterIncomeItems(items: any[]): any[] {
     if (!items) return [];
-    let filtered = items.filter((item) => {
+    return items.filter((item) => {
       const matchCat = !this.selectedCategory || item.categoryName === this.selectedCategory;
       const term = this.searchTerm.trim().toLowerCase();
       const matchText =
@@ -150,15 +159,11 @@ export class TaxComponent extends MyFinance implements OnInit {
         (item.payerDocument || '').toLowerCase().includes(term);
       return matchCat && matchText;
     });
-    if (this.sortColumn) {
-      filtered = this.sortData(filtered, this.sortColumn, this.sortColumn, this.sortDirection).list;
-    }
-    return filtered;
   }
 
   filterDeductionItems(items: any[]): any[] {
     if (!items) return [];
-    let filtered = items.filter((item) => {
+    return items.filter((item) => {
       const matchCat = !this.selectedCategory || item.categoryName === this.selectedCategory;
       const term = this.searchTerm.trim().toLowerCase();
       const matchText =
@@ -169,32 +174,20 @@ export class TaxComponent extends MyFinance implements OnInit {
         (item.payeeDocument || '').toLowerCase().includes(term);
       return matchCat && matchText;
     });
-    if (this.sortColumn) {
-      filtered = this.sortData(filtered, this.sortColumn, this.sortColumn, this.sortDirection).list;
-    }
-    return filtered;
   }
 
   filterGenericItems(items: any[], fields: string[]): any[] {
     if (!items) return [];
     const term = this.searchTerm.trim().toLowerCase();
-    let filtered = !term
+    return !term
       ? items
       : items.filter((item) =>
           fields.some((field) => (item[field] || '').toString().toLowerCase().includes(term))
         );
-    if (this.sortColumn) {
-      filtered = this.sortData(filtered, this.sortColumn, this.sortColumn, this.sortDirection).list;
-    }
-    return filtered;
   }
 
   get sortedSnapshots(): any[] {
-    let list = this.snapshots || [];
-    if (this.sortColumn) {
-      return this.sortData(list, this.sortColumn, this.sortColumn, this.sortDirection).list;
-    }
-    return list;
+    return this.snapshots || [];
   }
 
   openOrigin(item: any, type: 'operation' | 'patrimony' | 'investment'): void {
@@ -211,7 +204,12 @@ export class TaxComponent extends MyFinance implements OnInit {
     this.snapshotsLoading = true;
     this.cdr.markForCheck();
     try {
-      const { data } = await api.get(`/tax/snapshots?baseYear=${this.baseYear}`);
+      const params = new URLSearchParams({ baseYear: String(this.baseYear) });
+      if (this.sortColumn && this.sortDirection) {
+        params.append('orderBy', this.sortColumn);
+        params.append('sort', this.sortDirection);
+      }
+      const { data } = await api.get(`/tax/snapshots?${params.toString()}`);
       this.snapshots = data?.data ?? [];
     } catch (error) {
       this.normalizeErr(error);

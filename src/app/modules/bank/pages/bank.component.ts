@@ -71,13 +71,13 @@ export class BankComponent extends MyFinance implements OnInit {
       if (this.filters.name.trim()) params.append('regex$name', this.filters.name.trim());
       if (this.filters.startDate) params.append('gte$createdAt', this.filters.startDate);
       if (this.filters.endDate) params.append('lte$createdAt', this.filters.endDate);
+      if (this.sortColumn && this.sortDirection) {
+        params.append('orderBy', this.sortColumn);
+        params.append('sort', this.sortDirection);
+      }
 
       const { data } = await api.get(`/banks?${params.toString()}`);
       this.pagination = data.data;
-      if (this.sortColumn && this.pagination.data?.length) {
-        const res = this.sortData(this.pagination.data, this.sortColumn, '', this.sortDirection);
-        this.pagination.data = res.list;
-      }
       const count = Number(this.pagination.totalPages) || 0;
       this.totalPages = Array.from({ length: count }, (_, i) => i + 1);
     } catch (error) {
@@ -94,12 +94,10 @@ export class BankComponent extends MyFinance implements OnInit {
   }
 
   onSort(column: string) {
-    if (!this.pagination.data?.length) return;
-    const res = this.sortData(this.pagination.data, column, this.sortColumn, this.sortDirection);
-    this.pagination.data = res.list;
-    this.sortColumn = res.column;
-    this.sortDirection = res.direction;
-    this.cdr.markForCheck();
+    this.sortDirection =
+      this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
+    this.sortColumn = column;
+    this.loadData(1);
   }
 
   get pages(): (number | '...')[] {

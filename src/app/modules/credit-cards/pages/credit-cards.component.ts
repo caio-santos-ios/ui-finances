@@ -51,18 +51,16 @@ export class CreditCardsComponent extends MyFinance implements OnInit {
   }
 
   get sortedTransactions(): CreditCardTransactionDto[] {
-    let list = this.transactions || [];
-    if (this.sortColumn) {
-      return this.sortData(list, this.sortColumn, this.sortColumn, this.sortDirection).list;
-    }
-    return list;
+    return this.transactions || [];
   }
 
   onSort(column: string): void {
     this.sortDirection =
       this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
     this.sortColumn = column;
-    this.cdr.markForCheck();
+    if (this.selectedInvoice) {
+      this.selectInvoice(this.selectedInvoice);
+    }
   }
 
   async loadCards(preserveCardId?: string, preserveInvoiceId?: string): Promise<void> {
@@ -149,6 +147,8 @@ export class CreditCardsComponent extends MyFinance implements OnInit {
       this.transactions = await this.creditCardService.getInvoiceTransactions(
         this.selectedCard.id,
         invoice.id,
+        this.sortColumn || undefined,
+        this.sortDirection || undefined,
       );
     } catch (error) {
       this.normalizeErr(error);

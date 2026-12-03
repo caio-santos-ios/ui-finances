@@ -20,18 +20,14 @@ export class GoalHistoryModalComponent extends MyFinance implements OnInit {
   sortDirection: 'asc' | 'desc' | '' = '';
 
   get sortedTransactions(): any[] {
-    let list = this.transactions || [];
-    if (this.sortColumn) {
-      return this.sortData(list, this.sortColumn, this.sortColumn, this.sortDirection).list;
-    }
-    return list;
+    return this.transactions || [];
   }
 
   onSort(column: string): void {
     this.sortDirection =
       this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
     this.sortColumn = column;
-    this.cdr.markForCheck();
+    this.loadTransactions();
   }
 
   constructor(
@@ -53,7 +49,13 @@ export class GoalHistoryModalComponent extends MyFinance implements OnInit {
     this.loading = true;
     this.cdr.markForCheck();
     try {
-      const { data } = await api.get(`/goals/${this.dialogData.goalId}/transactions`);
+      const params = new URLSearchParams();
+      if (this.sortColumn && this.sortDirection) {
+        params.append('orderBy', this.sortColumn);
+        params.append('sort', this.sortDirection);
+      }
+      const qs = params.toString();
+      const { data } = await api.get(`/goals/${this.dialogData.goalId}/transactions${qs ? '?' + qs : ''}`);
       this.transactions = data?.data ?? [];
     } catch (error) {
       this.normalizeErr(error);

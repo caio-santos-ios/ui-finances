@@ -79,8 +79,19 @@ export class CreditCardService {
     return data?.data ?? [];
   }
 
-  async getInvoiceTransactions(cardId: string, invoiceId: string): Promise<CreditCardTransactionDto[]> {
-    const { data } = await api.get(`/credit-cards/${cardId}/invoices/${invoiceId}/transactions`);
+  async getInvoiceTransactions(
+    cardId: string,
+    invoiceId: string,
+    orderBy?: string,
+    sort?: string,
+  ): Promise<CreditCardTransactionDto[]> {
+    const params = new URLSearchParams();
+    if (orderBy && sort) {
+      params.append('orderBy', orderBy);
+      params.append('sort', sort);
+    }
+    const qs = params.toString();
+    const { data } = await api.get(`/credit-cards/${cardId}/invoices/${invoiceId}/transactions${qs ? '?' + qs : ''}`);
     return data?.data ?? [];
   }
 

@@ -28,18 +28,14 @@ export class LifeCostOperationsModalComponent extends MyFinance implements OnIni
   sortDirection: 'asc' | 'desc' | '' = '';
 
   get sortedOperations(): any[] {
-    let list = this.operations || [];
-    if (this.sortColumn) {
-      return this.sortData(list, this.sortColumn, this.sortColumn, this.sortDirection).list;
-    }
-    return list;
+    return this.operations || [];
   }
 
   onSort(column: string): void {
     this.sortDirection =
       this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
     this.sortColumn = column;
-    this.cdr.markForCheck();
+    this.loadOperations();
   }
 
   constructor(
@@ -61,13 +57,16 @@ export class LifeCostOperationsModalComponent extends MyFinance implements OnIni
     try {
       this.isLoading = true;
       this.cdr.markForCheck();
-      const { data } = await api.get('/life-cost/monthly/operations', {
-        params: {
-          year: this.data.year,
-          month: this.data.month,
-          type: this.data.type,
-        },
-      });
+      const params: Record<string, any> = {
+        year: this.data.year,
+        month: this.data.month,
+        type: this.data.type,
+      };
+      if (this.sortColumn && this.sortDirection) {
+        params['orderBy'] = this.sortColumn;
+        params['sort'] = this.sortDirection;
+      }
+      const { data } = await api.get('/life-cost/monthly/operations', { params });
       this.operations = data?.data || [];
     } catch (error) {
       this.normalizeErr(error);

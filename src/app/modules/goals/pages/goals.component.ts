@@ -118,6 +118,10 @@ export class GoalsComponent extends MyFinance implements OnInit {
 
       if (this.filters.name.trim()) params.append('regex$name', this.filters.name.trim());
       if (this.filters.status) params.append('status', this.filters.status);
+      if (this.sortColumn && this.sortDirection) {
+        params.append('orderBy', this.sortColumn);
+        params.append('sort', this.sortDirection);
+      }
 
       const { data } = await api.get(`/goals?${params.toString()}`);
       this.pagination = data.data;
@@ -137,11 +141,6 @@ export class GoalsComponent extends MyFinance implements OnInit {
         };
       });
 
-      if (this.sortColumn && this.goals?.length) {
-        const res = this.sortData(this.goals, this.sortColumn, '', this.sortDirection);
-        this.goals = res.list;
-      }
-
       const count = Number(this.pagination.totalPages) || 0;
       this.totalPages = Array.from({ length: count }, (_, i) => i + 1);
     } catch (error) {
@@ -158,12 +157,10 @@ export class GoalsComponent extends MyFinance implements OnInit {
   }
 
   onSort(column: string): void {
-    if (!this.goals?.length) return;
-    const res = this.sortData(this.goals, column, this.sortColumn, this.sortDirection);
-    this.goals = res.list;
-    this.sortColumn = res.column;
-    this.sortDirection = res.direction;
-    this.cdr.markForCheck();
+    this.sortDirection =
+      this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
+    this.sortColumn = column;
+    this.loadData(1);
   }
 
   get pages(): (number | '...')[] {

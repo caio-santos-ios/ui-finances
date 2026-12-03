@@ -91,15 +91,14 @@ export class CategoryComponent extends MyFinance implements OnInit {
       if (this.filters.type) params.append('type', this.filters.type);
       if (this.filters.startDate) params.append('startDate', this.filters.startDate);
       if (this.filters.endDate) params.append('endDate', this.filters.endDate);
+      if (this.sortColumn && this.sortDirection) {
+        params.append('orderBy', this.sortColumn);
+        params.append('sort', this.sortDirection);
+      }
 
       const query = params.toString();
       const { data } = await api.get(`/categories/tree${query ? '?' + query : ''}`);
       this.categories = data?.data ?? [];
-
-      if (this.sortColumn && this.categories.length) {
-        const inverted = this.sortDirection === 'desc' ? 'asc' : 'desc';
-        this.categories = this.sortData(this.categories, this.sortColumn, this.sortColumn, inverted).list;
-      }
     } catch (error) {
       this.normalizeErr(error);
     } finally {
@@ -109,12 +108,10 @@ export class CategoryComponent extends MyFinance implements OnInit {
   }
 
   onSort(column: string): void {
-    if (!this.categories.length) return;
-    const res = this.sortData(this.categories, column, this.sortColumn, this.sortDirection);
-    this.categories = res.list;
-    this.sortColumn = res.column;
-    this.sortDirection = res.direction;
-    this.cdr.markForCheck();
+    this.sortDirection =
+      this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
+    this.sortColumn = column;
+    this.loadData();
   }
 
   openOperationsModal(item: any, isSubcategory: boolean = false): void {

@@ -53,12 +53,7 @@ export class BankOperationsModalComponent extends MyFinance implements OnInit {
   }
 
   get sortedOperations(): any[] {
-    const list = this.operations || [];
-    if (this.sortColumn) {
-      const inverted = this.sortDirection === 'desc' ? 'asc' : 'desc';
-      return this.sortData(list, this.sortColumn, this.sortColumn, inverted).list;
-    }
-    return list;
+    return this.operations || [];
   }
 
   isInflow(op: any): boolean {
@@ -87,7 +82,7 @@ export class BankOperationsModalComponent extends MyFinance implements OnInit {
     this.sortDirection =
       this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
     this.sortColumn = column;
-    this.cdr.markForCheck();
+    this.loadOperations(false);
   }
 
   async applyFilters(): Promise<void> {
@@ -114,6 +109,10 @@ export class BankOperationsModalComponent extends MyFinance implements OnInit {
         });
         if (this.startDate) params.append('gte$createdAt', this.startDate);
         if (this.endDate) params.append('lte$createdAt', this.endDate);
+        if (this.sortColumn && this.sortDirection) {
+          params.append('orderBy', this.sortColumn);
+          params.append('sort', this.sortDirection);
+        }
         return params.toString();
       };
 

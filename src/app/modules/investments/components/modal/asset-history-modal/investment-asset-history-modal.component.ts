@@ -23,18 +23,14 @@ export class InvestmentAssetHistoryModalComponent extends MyFinance implements O
   sortDirection: 'asc' | 'desc' | '' = '';
 
   get sortedTransactions(): any[] {
-    let list = this.transactions || [];
-    if (this.sortColumn) {
-      return this.sortData(list, this.sortColumn, this.sortColumn, this.sortDirection).list;
-    }
-    return list;
+    return this.transactions || [];
   }
 
   onSort(column: string): void {
     this.sortDirection =
       this.sortColumn === column && this.sortDirection === 'asc' ? 'desc' : 'asc';
     this.sortColumn = column;
-    this.cdr.markForCheck();
+    this.loadTransactions();
   }
 
   constructor(
@@ -54,7 +50,12 @@ export class InvestmentAssetHistoryModalComponent extends MyFinance implements O
     try {
       this.isLoading = true;
       this.cdr.markForCheck();
-      const { data } = await api.get(`/investments/transactions?assetId=${this.asset.id}`);
+      const params = new URLSearchParams({ assetId: this.asset.id });
+      if (this.sortColumn && this.sortDirection) {
+        params.append('orderBy', this.sortColumn);
+        params.append('sort', this.sortDirection);
+      }
+      const { data } = await api.get(`/investments/transactions?${params.toString()}`);
       this.transactions = data?.data || [];
     } catch (error) {
       this.normalizeErr(error);
