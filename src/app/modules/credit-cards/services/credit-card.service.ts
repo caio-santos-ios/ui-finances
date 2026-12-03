@@ -42,6 +42,10 @@ export interface CreditCardTransactionDto {
   invoiceId: string;
   categoryId?: string;
   categoryName: string;
+  subcategoryId?: string;
+  subcategoryIds?: string[];
+  subcategoryName?: string;
+  subcategoryNames?: string[];
   description: string;
   value: number;
   date: string;

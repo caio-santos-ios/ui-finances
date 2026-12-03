@@ -197,6 +197,11 @@
                       <span class="inline-flex items-center rounded-full bg-muted/40 px-2 py-0.5 text-[11px] font-medium text-foreground/80">
                         {{ tx.categoryName }}
                       </span>
+                      @for (subName of tx.subcategoryNames || []; track subName) {
+                        <span class="inline-flex items-center rounded bg-muted/30 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                          {{ subName }}
+                        </span>
+                      }
                       @if (tx.totalInstallments > 1) {
                         <span class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-bold text-primary">
                           {{ tx.installmentNumber }}/{{ tx.totalInstallments }}
@@ -284,6 +289,15 @@
                       <span class="inline-flex items-center rounded-full bg-muted/40 px-2.5 py-0.5 text-xs font-medium text-foreground/80">
                         {{ tx.categoryName }}
                       </span>
+                      @if (tx.subcategoryNames?.length) {
+                        <div class="mt-1 flex flex-wrap gap-1">
+                          @for (subName of tx.subcategoryNames; track subName) {
+                            <span class="inline-flex items-center rounded bg-muted/40 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                              {{ subName }}
+                            </span>
+                          }
+                        </div>
+                      }
                     </td>
                     <td class="py-3 px-4">
                       @if (tx.totalInstallments > 1) {

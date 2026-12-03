@@ -52,11 +52,18 @@ export class CreditCardTransactionModalComponent extends MyFinance implements On
     const today = new Date().toISOString().split('T')[0];
     const txDate = tx?.date ? String(tx.date).split('T')[0] : today;
 
+    const initialSubIds: string[] = tx?.subcategoryIds?.length
+      ? tx.subcategoryIds
+      : tx?.subcategoryId
+        ? [tx.subcategoryId]
+        : [];
+
     this.form = this.formBuilder.group({
       creditCardId: [tx?.creditCardId || this.dialogData?.defaultCardId || this.cards[0]?.id || '', [Validators.required]],
       description: [tx?.description || '', [Validators.required]],
       value: [tx?.value ?? '', [Validators.required]],
       categoryId: [tx?.categoryId || ''],
+      subcategoryIds: [initialSubIds],
       date: [txDate, [Validators.required]],
       installments: [tx?.totalInstallments || 1, [Validators.required, Validators.min(1), Validators.max(36)]],
     });
@@ -64,9 +71,36 @@ export class CreditCardTransactionModalComponent extends MyFinance implements On
     await this.loadCategories();
   }
 
+  get subcategories(): any[] {
+    const parentId = this.form?.value?.categoryId;
+    if (!parentId) return [];
+    const parent = this.categories.find((c) => c.id === parentId);
+    return parent?.subcategories ?? [];
+  }
+
+  onCategoryChange(): void {
+    this.form.patchValue({ subcategoryIds: [] });
+  }
+
+  isSubcategorySelected(id: string): boolean {
+    const list: string[] = this.form?.value?.subcategoryIds ?? [];
+    return list.includes(id);
+  }
+
+  toggleSubcategory(id: string): void {
+    const current: string[] = [...(this.form?.value?.subcategoryIds ?? [])];
+    const idx = current.indexOf(id);
+    if (idx >= 0) {
+      current.splice(idx, 1);
+    } else {
+      current.push(id);
+    }
+    this.form.patchValue({ subcategoryIds: current });
+  }
+
   async loadCategories(): Promise<void> {
     try {
-      const { data } = await api.get('/categories/select?deleted=false&type=expense');
+      const { data } = await api.get('/categories/tree?type=expense');
       this.categories = data?.data ?? [];
     } catch (error) {
       this.normalizeErr(error);
@@ -119,12 +153,16 @@ export class CreditCardTransactionModalComponent extends MyFinance implements On
 
       const dateIso = raw.date.includes('T') ? raw.date : `${raw.date}T12:00:00.000Z`;
 
+      const subIds: string[] = Array.isArray(raw.subcategoryIds) ? raw.subcategoryIds : [];
+
       if (this.isEdit) {
         const tx = this.dialogData.transaction!;
         await this.creditCardService.updateTransaction(tx.creditCardId, tx.id, {
           description: raw.description?.trim(),
           value: val,
           categoryId: raw.categoryId || null,
+          subcategoryIds: subIds,
+          subcategoryId: subIds.length > 0 ? subIds[0] : null,
           date: dateIso,
         });
         this.toastSuccess('Compra atualizada com sucesso!');
@@ -133,6 +171,8 @@ export class CreditCardTransactionModalComponent extends MyFinance implements On
           description: raw.description?.trim(),
           value: val,
           categoryId: raw.categoryId || null,
+          subcategoryIds: subIds,
+          subcategoryId: subIds.length > 0 ? subIds[0] : null,
           date: dateIso,
           installments: Number(raw.installments) || 1,
         });

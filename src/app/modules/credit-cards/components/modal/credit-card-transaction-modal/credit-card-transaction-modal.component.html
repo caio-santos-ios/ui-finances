@@ -1,4 +1,4 @@
-<div class="border-muted/20 bg-card w-[520px] max-w-[95vw] rounded-xl border p-6 shadow-xl">
+<div class="border-muted/20 bg-card w-[520px] max-w-[95vw] rounded-xl border p-4 sm:p-6 shadow-xl">
   <div class="mb-5 flex items-center justify-between">
     <div class="flex items-center gap-2">
       <i class="fa-solid fa-bag-shopping text-primary text-base"></i>
@@ -45,7 +45,7 @@
 
       <div class="col-span-12 sm:col-span-6">
         <label class="text-foreground mb-1.5 block text-xs font-semibold" for="tx-cat">Categoria</label>
-        <select id="tx-cat" formControlName="categoryId"
+        <select id="tx-cat" formControlName="categoryId" (change)="onCategoryChange()"
           class="border-muted/20 bg-background text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition">
           <option value="">Sem categoria</option>
           @for (cat of categories; track cat.id) {
@@ -64,13 +64,40 @@
             }
           </select>
         </div>
+      }
 
-        @if (installmentCount > 1 && installmentPreviewValue > 0) {
-          <div class="col-span-12 rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-xs text-primary font-semibold flex items-center gap-2">
-            <i class="fa-solid fa-calculator"></i>
-            <span>{{ installmentCount }}x de {{ installmentPreviewValue | moneyPipe }} (distribuído automaticamente nas próximas faturas)</span>
+      @if (subcategories.length > 0) {
+        <div class="col-span-12">
+          <div class="mb-1.5 flex items-center justify-between">
+            <label class="text-foreground block text-xs font-semibold">Subcategorias (opcional)</label>
+            @if ((form.value.subcategoryIds || []).length > 0) {
+              <span class="text-primary text-[11px] font-semibold">
+                {{ form.value.subcategoryIds.length }} {{ form.value.subcategoryIds.length === 1 ? 'selecionada' : 'selecionadas' }}
+              </span>
+            }
           </div>
-        }
+          <div class="border-muted/20 bg-background flex flex-wrap gap-1.5 rounded-lg border p-2.5">
+            @for (sub of subcategories; track sub.id) {
+              <button
+                type="button"
+                (click)="toggleSubcategory(sub.id)"
+                class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+                [class]="isSubcategorySelected(sub.id)
+                  ? 'border-primary bg-primary/15 text-primary'
+                  : 'border-muted/30 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'">
+                <i class="fa-solid text-[10px]" [class]="isSubcategorySelected(sub.id) ? 'fa-check' : 'fa-plus'"></i>
+                <span>{{ sub.name }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (!isEdit && installmentCount > 1 && installmentPreviewValue > 0) {
+        <div class="col-span-12 rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-xs text-primary font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-calculator"></i>
+          <span>{{ installmentCount }}x de {{ installmentPreviewValue | moneyPipe }} (distribuído automaticamente nas próximas faturas)</span>
+        </div>
       }
     </div>
 
