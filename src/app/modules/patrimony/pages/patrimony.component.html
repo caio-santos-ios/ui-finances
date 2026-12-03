@@ -81,21 +81,21 @@
 }
 
 <!-- Abas de Navegação -->
-<div class="mb-4 flex border-b border-border">
+<div class="mb-4 flex overflow-x-auto border-b border-border scrollbar-none">
   <button type="button" (click)="setTab('assets')"
-    class="flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'assets' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
+    class="flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3.5 sm:px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'assets' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
     <i class="fa-solid fa-car"></i>
     Bens & Ativos
     <span class="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary font-bold">{{ summary.assetCount ?? 0 }}</span>
   </button>
   <button type="button" (click)="setTab('debts')"
-    class="flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'debts' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
+    class="flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3.5 sm:px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'debts' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
     <i class="fa-solid fa-file-invoice-dollar"></i>
     Dívidas & Financiamentos
     <span class="rounded-full bg-rose-500/10 px-2 py-0.5 text-xs text-rose-500 font-bold">{{ summary.debtCount ?? 0 }}</span>
   </button>
   <button type="button" (click)="setTab('history')"
-    class="flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'history' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
+    class="flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3.5 sm:px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'history' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
     <i class="fa-solid fa-clock-rotate-left"></i>
     Histórico
     <span class="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-500 font-bold">{{ summary.historyCount ?? (summary.disposedAssetCount + summary.settledDebtCount) }}</span>
@@ -139,7 +139,53 @@
       <p class="text-muted-foreground mt-4 text-sm font-medium">Carregando bens...</p>
     </div>
   } @else if (assetsPagination.totalCount > 0 || (assetsPagination.data && assetsPagination.data.length > 0)) {
-    <div class="border-muted/20 bg-background flex min-w-full flex-col rounded-xl border p-2">
+    <!-- Mobile Cards -->
+    <div class="md:hidden space-y-3">
+      @for (item of assetsPagination.data; track item.id) {
+        <div class="border-muted/20 bg-background rounded-xl border p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-semibold text-foreground text-sm block">{{ item.name }}</span>
+              <span class="inline-flex mt-1 items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                {{ getTypeAssetLabel(item.type) }}
+              </span>
+            </div>
+            <span class="font-bold text-sm text-emerald-500 shrink-0">{{ item.currentValue | moneyPipe }}</span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Aquisição: {{ item.purchaseValue > 0 ? (item.purchaseValue | moneyPipe) : '-' }}</span>
+            <span>{{ item.acquisitionDate ? (parseDate(item.acquisitionDate) | date:'dd/MM/yyyy':'UTC') : '-' }}</span>
+          </div>
+
+          <div class="flex items-center justify-end gap-1 border-t border-muted/15 pt-2">
+            <button type="button" (click)="openDisposeAssetModal(item)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Sinalizar Desfazimento / Venda">
+              <i class="fa-solid fa-handshake text-sm"></i>
+            </button>
+            <button type="button" (click)="openAssetValuationModal(item)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Histórico de Valorização">
+              <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+            </button>
+            <button type="button" (click)="openAssetModal(item.id)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Editar Bem">
+              <i class="fa-solid fa-pen-to-square text-sm"></i>
+            </button>
+            <button type="button" (click)="deleteAsset(item.id)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+              title="Excluir Bem">
+              <i class="fa-solid fa-trash text-sm"></i>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:flex border-muted/20 bg-background min-w-full flex-col rounded-xl border p-2">
       <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_20rem)] grow overflow-auto px-5">
         <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
           <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">
@@ -275,7 +321,64 @@
       <p class="text-muted-foreground mt-4 text-sm font-medium">Carregando dívidas...</p>
     </div>
   } @else if (debtsPagination.totalCount > 0 || (debtsPagination.data && debtsPagination.data.length > 0)) {
-    <div class="border-muted/20 bg-background flex min-w-full flex-col rounded-xl border p-2">
+    <!-- Mobile Cards -->
+    <div class="md:hidden space-y-3">
+      @for (item of debtsPagination.data; track item.id) {
+        <div class="border-muted/20 bg-background rounded-xl border p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-semibold text-foreground text-sm block">{{ item.name }}</span>
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-500">
+                  {{ getTypeDebtLabel(item.type) }}
+                </span>
+                @if (item.bankName) {
+                  <span class="text-[11px] text-muted-foreground">{{ item.bankName }}</span>
+                }
+              </div>
+            </div>
+            <span class="font-bold text-sm text-rose-500 shrink-0">{{ item.remainingAmount | moneyPipe }}</span>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-[11px] text-muted-foreground mb-1">
+              <span>Parcela: <strong class="text-foreground">{{ item.installmentAmount > 0 ? (item.installmentAmount | moneyPipe) : '-' }}</strong></span>
+              <span>{{ item.paidInstallments }}/{{ item.totalInstallments }} (Dia {{ item.dueDay }})</span>
+            </div>
+            <div class="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+              <div class="h-full bg-primary rounded-full transition-all duration-300"
+                [style.width.%]="item.totalInstallments > 0 ? (item.paidInstallments / item.totalInstallments) * 100 : 0"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-1 border-t border-muted/15 pt-2">
+            <button type="button" (click)="openDebtHistoryModal(item)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Histórico de Pagamentos e Amortizações">
+              <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+            </button>
+            <button type="button" (click)="openPayModal(item)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Pagar Parcela ou Amortizar">
+              <i class="fa-solid fa-hand-holding-dollar text-sm"></i>
+            </button>
+            <button type="button" (click)="openDebtModal(item.id)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Editar Dívida">
+              <i class="fa-solid fa-pen-to-square text-sm"></i>
+            </button>
+            <button type="button" (click)="deleteDebt(item.id)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+              title="Excluir Dívida">
+              <i class="fa-solid fa-trash text-sm"></i>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:flex border-muted/20 bg-background min-w-full flex-col rounded-xl border p-2">
       <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_20rem)] grow overflow-auto px-5">
         <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
           <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">
@@ -439,7 +542,31 @@
               <span class="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs text-amber-500 font-semibold">{{ historyAssetsPagination.totalCount }}</span>
             </h4>
           </div>
-          <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_22rem)] grow overflow-auto">
+          <!-- Mobile Cards -->
+          <div class="md:hidden space-y-2.5">
+            @for (item of historyAssetsPagination.data; track item.id) {
+              <div class="border-muted/20 bg-card/60 rounded-xl border p-3 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="font-semibold text-foreground text-sm block">{{ item.name }}</span>
+                    <span class="inline-flex mt-1 items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-500">Desfeito</span>
+                  </div>
+                  <span class="font-bold text-sm text-foreground shrink-0">{{ item.disposalValue ? (item.disposalValue | moneyPipe) : '-' }}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-muted-foreground border-t border-muted/15 pt-2">
+                  <span>{{ item.disposalDate ? (parseDate(item.disposalDate) | date:'dd/MM/yyyy':'UTC') : '-' }}</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" (click)="reactivateAsset(item)" class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" title="Reativar Bem"><i class="fa-solid fa-rotate-left text-xs"></i></button>
+                    <button type="button" (click)="openAssetValuationModal(item)" class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" title="Histórico"><i class="fa-solid fa-clock-rotate-left text-xs"></i></button>
+                    <button type="button" (click)="deleteAsset(item.id)" class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500" title="Excluir Bem"><i class="fa-solid fa-trash text-xs"></i></button>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden md:block scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_22rem)] grow overflow-auto">
             <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
               <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">
                 <tr>
@@ -530,7 +657,30 @@
               <span class="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-500 font-semibold">{{ historyDebtsPagination.totalCount }}</span>
             </h4>
           </div>
-          <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_22rem)] grow overflow-auto">
+          <!-- Mobile Cards -->
+          <div class="md:hidden space-y-2.5">
+            @for (item of historyDebtsPagination.data; track item.id) {
+              <div class="border-muted/20 bg-card/60 rounded-xl border p-3 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="font-semibold text-foreground text-sm block">{{ item.name }}</span>
+                    <span class="inline-flex mt-1 items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-500">Quitada</span>
+                  </div>
+                  <span class="font-bold text-sm text-foreground shrink-0">{{ item.totalAmount | moneyPipe }}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-muted-foreground border-t border-muted/15 pt-2">
+                  <span class="text-emerald-500 font-medium">{{ item.paidInstallments }} de {{ item.totalInstallments }} parcelas</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" (click)="openDebtHistoryModal(item)" class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground" title="Histórico de Pagamentos"><i class="fa-solid fa-clock-rotate-left text-xs"></i></button>
+                    <button type="button" (click)="deleteDebt(item.id)" class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500" title="Excluir Dívida"><i class="fa-solid fa-trash text-xs"></i></button>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Desktop Table -->
+          <div class="hidden md:block scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_22rem)] grow overflow-auto">
             <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
               <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">
                 <tr>

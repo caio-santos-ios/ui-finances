@@ -67,7 +67,22 @@
       </div>
     }
     @case ('table') {
-      <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-72 overflow-auto">
+      <!-- Mobile Cards -->
+      <div class="md:hidden space-y-2 max-h-72 overflow-y-auto pr-0.5">
+        @for (row of tableRows; track $index) {
+          <div class="rounded-lg border border-muted/20 bg-background/60 p-2.5 space-y-1">
+            @for (col of columns; track col) {
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="text-muted-foreground font-medium truncate">{{ col }}</span>
+                <span class="text-foreground font-semibold text-right">{{ row[col] }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Desktop Table -->
+      <div class="hidden md:block scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-72 overflow-auto">
         <table class="w-full text-left text-sm text-muted-foreground">
           <thead class="border-muted/20 bg-card sticky top-0 z-10 border-b">
             <tr>@for (col of columns; track col) { <th class="py-1.5 truncate text-md font-semibold tracking-wide focus:outline-hidden">{{ col }}</th> }</tr>

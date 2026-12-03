@@ -343,6 +343,20 @@ select {
   z-index: 1000 !important;
 }
 
+.cdk-dialog-container {
+  max-width: 95vw !important;
+  max-height: 92dvh !important;
+}
+
+.cdk-dialog-container > * {
+  max-width: 95vw;
+  max-height: 92dvh;
+}
+
+.cdk-dialog-container > *:not(.overflow-hidden) {
+  overflow-y: auto;
+}
+
 .swal2-container,
 div.swal2-container,
 div:where(.swal2-container),

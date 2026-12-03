@@ -83,27 +83,27 @@
 </div>
 }
 
-<div class="mb-4 flex flex-wrap border-b border-border">
+<div class="mb-4 flex overflow-x-auto border-b border-border scrollbar-none">
   <button type="button" (click)="setTab('positions')"
-    class="flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'positions' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
+    class="flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3.5 sm:px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'positions' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
     <i class="fa-solid fa-chart-pie"></i>
     Posições na Carteira
     <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ activeTab === 'positions' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground' }}">{{ activePositions.length }}</span>
   </button>
   <button type="button" (click)="setTab('closed')"
-    class="flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'closed' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
+    class="flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3.5 sm:px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'closed' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
     <i class="fa-solid fa-clock-rotate-left"></i>
     Histórico
     <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ activeTab === 'closed' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground' }}">{{ closedPositions.length }}</span>
   </button>
   <button type="button" (click)="setTab('transactions')"
-    class="flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'transactions' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
+    class="flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3.5 sm:px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'transactions' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
     <i class="fa-solid fa-list-check"></i>
     Extrato de Movimentações
     <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ activeTab === 'transactions' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground' }}">{{ transactions.length }}</span>
   </button>
   <button type="button" (click)="setTab('assets')"
-    class="flex items-center gap-2 border-b-2 px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'assets' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
+    class="flex shrink-0 whitespace-nowrap items-center gap-2 border-b-2 px-3.5 sm:px-6 py-3 text-sm font-semibold transition-colors cursor-pointer {{ activeTab === 'assets' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground' }}">
     <i class="fa-solid fa-cubes"></i>
     Cadastro de Ativos
     <span class="rounded-full px-2 py-0.5 text-xs font-bold {{ activeTab === 'assets' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground' }}">{{ assets.length }}</span>
@@ -296,7 +296,84 @@
   </div>
 } @else if (activeTab === 'positions') {
   @if (filteredPositions.length > 0) {
-    <div class="border-muted/20 bg-background flex min-w-full flex-col rounded-xl border p-2">
+    <!-- Mobile Cards -->
+    <div class="md:hidden space-y-3">
+      @let pt = positionsTotals;
+      <div class="border-muted/30 bg-card/80 rounded-xl border p-3 flex items-center justify-between text-xs font-bold">
+        <span class="text-muted-foreground uppercase">Total ({{ pt.count }} {{ pt.count === 1 ? 'ativo' : 'ativos' }})</span>
+        <div class="text-right">
+          <span class="text-sm text-foreground block">{{ pt.currentValue | moneyPipe }}</span>
+          <span class="{{ pt.unrealizedProfit >= 0 ? 'text-emerald-500' : 'text-rose-500' }}">
+            {{ pt.unrealizedProfit >= 0 ? '+' : '' }}{{ pt.unrealizedProfit | moneyPipe }} ({{ pt.profitPercent }}%)
+          </span>
+        </div>
+      </div>
+
+      @for (item of filteredPositions; track item.investmentAssetId) {
+        <div class="border-muted/20 bg-background rounded-xl border p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-bold text-foreground text-sm block">{{ item.ticker ? item.ticker : item.name }}</span>
+              @if (item.ticker && item.name) {
+                <span class="text-xs text-muted-foreground block truncate">{{ item.name }}</span>
+              }
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                  {{ getAssetTypeLabel(item.type) }}
+                </span>
+                @if (item.brokerNames?.length > 0) {
+                  <span class="text-[11px] text-muted-foreground">{{ item.brokerNames.join(', ') }}</span>
+                }
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="font-bold text-sm text-foreground block">{{ item.currentValue | moneyPipe }}</span>
+              <span class="text-xs font-bold {{ item.unrealizedProfit >= 0 ? 'text-emerald-500' : 'text-rose-500' }}">
+                {{ item.unrealizedProfit >= 0 ? '+' : '' }}{{ item.unrealizedProfit | moneyPipe }} ({{ item.profitPercent }}%)
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 rounded-lg bg-card/60 border border-muted/15 p-2 text-xs">
+            <div>
+              <span class="text-[10px] uppercase text-muted-foreground block">Qtd.</span>
+              <span class="font-semibold text-foreground">{{ item.quantity }}</span>
+            </div>
+            <div>
+              <span class="text-[10px] uppercase text-muted-foreground block">PM</span>
+              <span class="font-semibold text-muted-foreground">{{ item.averagePrice | moneyPipe }}</span>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] uppercase text-muted-foreground block">Atual</span>
+              <span class="font-semibold text-foreground">{{ item.lastPrice | moneyPipe }}</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between border-t border-muted/15 pt-2">
+            <div>
+              @if (item.incomeReceived > 0) {
+                <span class="text-[11px] text-blue-500 font-medium">+{{ item.incomeReceived | moneyPipe }} proventos</span>
+              }
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" (click)="openAssetHistory(item)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                title="Histórico de Movimentações">
+                <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+              </button>
+              <button type="button" (click)="openTransactionModal(item.investmentAssetId)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                title="Nova Operação neste Ativo">
+                <i class="fa-solid fa-plus text-sm"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:flex border-muted/20 bg-background min-w-full flex-col rounded-xl border p-2">
       <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_20rem)] grow overflow-auto px-5">
         <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
           <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">
@@ -411,21 +488,21 @@
             }
           </tbody>
           <tfoot class="border-muted/30 bg-card/90 text-foreground sticky bottom-0 z-10 border-t-2 text-xs font-bold">
-            @let pt = positionsTotals;
+            @let ptDesk = positionsTotals;
             <tr>
-              <td class="py-3 px-4 uppercase tracking-wider" colspan="3">Total ({{ pt.count }} {{ pt.count === 1 ? 'ativo' : 'ativos' }})</td>
-              <td class="py-3 px-4">{{ pt.quantity }}</td>
+              <td class="py-3 px-4 uppercase tracking-wider" colspan="3">Total ({{ ptDesk.count }} {{ ptDesk.count === 1 ? 'ativo' : 'ativos' }})</td>
+              <td class="py-3 px-4">{{ ptDesk.quantity }}</td>
               <td class="py-3 px-4 text-muted-foreground">-</td>
               <td class="py-3 px-4 text-muted-foreground">-</td>
-              <td class="py-3 px-4 text-sm">{{ pt.currentValue | moneyPipe }}</td>
+              <td class="py-3 px-4 text-sm">{{ ptDesk.currentValue | moneyPipe }}</td>
               <td class="py-3 px-4">
-                <div class="{{ pt.unrealizedProfit >= 0 ? 'text-emerald-500' : 'text-rose-500' }}">
-                  {{ pt.unrealizedProfit >= 0 ? '+' : '' }}{{ pt.unrealizedProfit | moneyPipe }}
-                  <span class="text-[11px]">({{ pt.unrealizedProfit >= 0 ? '+' : '' }}{{ pt.profitPercent }}%)</span>
+                <div class="{{ ptDesk.unrealizedProfit >= 0 ? 'text-emerald-500' : 'text-rose-500' }}">
+                  {{ ptDesk.unrealizedProfit >= 0 ? '+' : '' }}{{ ptDesk.unrealizedProfit | moneyPipe }}
+                  <span class="text-[11px]">({{ ptDesk.unrealizedProfit >= 0 ? '+' : '' }}{{ ptDesk.profitPercent }}%)</span>
                 </div>
-                @if (pt.incomeReceived > 0) {
+                @if (ptDesk.incomeReceived > 0) {
                   <div class="text-[11px] text-blue-500 font-semibold">
-                    +{{ pt.incomeReceived | moneyPipe }} proventos
+                    +{{ ptDesk.incomeReceived | moneyPipe }} proventos
                   </div>
                 }
               </td>
@@ -449,7 +526,52 @@
   }
 } @else if (activeTab === 'closed') {
   @if (filteredClosedPositions.length > 0) {
-    <div class="border-muted/20 bg-background flex min-w-full flex-col rounded-xl border p-2">
+    <!-- Mobile Cards -->
+    <div class="md:hidden space-y-3">
+      @for (item of filteredClosedPositions; track item.investmentAssetId) {
+        <div class="border-muted/20 bg-background rounded-xl border p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-bold text-foreground text-sm block">{{ item.ticker ? item.ticker : item.name }}</span>
+              @if (item.ticker && item.name) {
+                <span class="text-xs text-muted-foreground block truncate">{{ item.name }}</span>
+              }
+              <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+                  {{ getAssetTypeLabel(item.type) }}
+                </span>
+                <span class="inline-flex items-center rounded-full bg-muted/40 px-2 py-0.5 text-[11px] font-semibold text-muted-foreground">Encerrada</span>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-[10px] uppercase text-muted-foreground block">Proventos</span>
+              <span class="text-xs font-bold {{ item.incomeReceived > 0 ? 'text-blue-400' : 'text-muted-foreground' }}">
+                {{ item.incomeReceived > 0 ? ('+' + (item.incomeReceived | moneyPipe)) : 'R$ 0,00' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between border-t border-muted/15 pt-2 text-xs text-muted-foreground">
+            <span>{{ item.brokerNames?.length > 0 ? item.brokerNames.join(', ') : '-' }}</span>
+            <div class="flex items-center gap-1">
+              <button type="button" (click)="openAssetHistory(item)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                title="Histórico de Movimentações">
+                <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+              </button>
+              <button type="button" (click)="openTransactionModal(item.investmentAssetId)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                title="Nova Operação neste Ativo">
+                <i class="fa-solid fa-plus text-sm"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:flex border-muted/20 bg-background min-w-full flex-col rounded-xl border p-2">
       <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_20rem)] grow overflow-auto px-5">
         <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
           <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">
@@ -546,7 +668,67 @@
   }
 } @else if (activeTab === 'transactions') {
   @if (transactions.length > 0) {
-    <div class="border-muted/20 bg-background flex min-w-full flex-col rounded-xl border p-2">
+    <!-- Mobile Cards -->
+    <div class="md:hidden space-y-3">
+      @let tt = transactionsTotals;
+      <div class="border-muted/30 bg-card/80 rounded-xl border p-3 flex items-center justify-between text-xs font-bold">
+        <span class="text-muted-foreground uppercase">Total ({{ tt.count }} {{ tt.count === 1 ? 'mov.' : 'movs.' }})</span>
+        <span class="text-sm text-foreground">{{ tt.amount | moneyPipe }}</span>
+      </div>
+
+      @for (item of sortedTransactions; track item.id) {
+        <div class="border-muted/20 bg-background rounded-xl border p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-bold text-foreground text-sm block">{{ item.assetTicker ? item.assetTicker : item.assetName }}</span>
+              <span class="text-xs text-muted-foreground">{{ item.brokerName }}</span>
+            </div>
+            <span class="font-bold text-sm text-foreground shrink-0">{{ item.amount | moneyPipe }}</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            @if (item.kind === 'BUY') {
+              <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-500">Compra</span>
+            } @else if (item.kind === 'SELL') {
+              <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-[11px] font-semibold text-rose-500">Venda</span>
+            } @else if (item.kind === 'DIVIDEND') {
+              <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-400">Dividendo</span>
+            } @else if (item.kind === 'JCP') {
+              <span class="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] font-semibold text-indigo-400">JCP</span>
+            } @else if (item.kind === 'INCOME') {
+              <span class="inline-flex items-center gap-1 rounded-full bg-cyan-500/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-400">Rendimento</span>
+            } @else {
+              <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[11px] font-semibold text-blue-500">{{ item.kind }}</span>
+            }
+            @if (item.quantity > 0) {
+              <span class="text-muted-foreground">Qtd: <strong class="text-foreground">{{ item.quantity }}</strong></span>
+            }
+            @if (item.unitPrice > 0) {
+              <span class="text-muted-foreground">Unit: {{ item.unitPrice | moneyPipe }}</span>
+            }
+          </div>
+
+          <div class="flex items-center justify-between border-t border-muted/15 pt-2 text-xs text-muted-foreground">
+            <span>{{ item.date | date:'dd/MM/yyyy':'UTC' }}</span>
+            <div class="flex items-center gap-1">
+              <button type="button" (click)="editTransaction(item)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                title="Editar Movimentação">
+                <i class="fa-solid fa-pen-to-square text-sm"></i>
+              </button>
+              <button type="button" (click)="deleteTransaction(item.id)"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+                title="Excluir Movimentação">
+                <i class="fa-solid fa-trash text-sm"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:flex border-muted/20 bg-background min-w-full flex-col rounded-xl border p-2">
       <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_20rem)] grow overflow-auto px-5">
         <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
           <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">
@@ -662,13 +844,13 @@
             }
           </tbody>
           <tfoot class="border-muted/30 bg-card/90 text-foreground sticky bottom-0 z-10 border-t-2 text-xs font-bold">
-            @let tt = transactionsTotals;
+            @let ttDesk = transactionsTotals;
             <tr>
-              <td class="py-3 px-4 uppercase tracking-wider" colspan="4">Total ({{ tt.count }} {{ tt.count === 1 ? 'movimentação' : 'movimentações' }})</td>
-              <td class="py-3 px-4">{{ tt.quantity > 0 ? tt.quantity : '-' }}</td>
+              <td class="py-3 px-4 uppercase tracking-wider" colspan="4">Total ({{ ttDesk.count }} {{ ttDesk.count === 1 ? 'movimentação' : 'movimentações' }})</td>
+              <td class="py-3 px-4">{{ ttDesk.quantity > 0 ? ttDesk.quantity : '-' }}</td>
               <td class="py-3 px-4 text-muted-foreground">-</td>
-              <td class="py-3 px-4">{{ tt.fees > 0 ? (tt.fees | moneyPipe) : '-' }}</td>
-              <td class="py-3 px-4 text-sm">{{ tt.amount | moneyPipe }}</td>
+              <td class="py-3 px-4">{{ ttDesk.fees > 0 ? (ttDesk.fees | moneyPipe) : '-' }}</td>
+              <td class="py-3 px-4 text-sm">{{ ttDesk.amount | moneyPipe }}</td>
               <td class="py-3 px-4"></td>
             </tr>
           </tfoot>
@@ -689,7 +871,57 @@
   }
 } @else if (activeTab === 'assets') {
   @if (filteredAssets.length > 0) {
-    <div class="border-muted/20 bg-background flex min-w-full flex-col rounded-xl border p-2">
+    <!-- Mobile Cards -->
+    <div class="md:hidden space-y-3">
+      @for (item of filteredAssets; track item.id) {
+        <div class="border-muted/20 bg-background rounded-xl border p-3.5 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-bold text-foreground text-sm block">{{ item.ticker || item.name }}</span>
+              @if (item.ticker) {
+                <span class="text-xs text-muted-foreground block truncate">{{ item.name }}</span>
+              }
+            </div>
+            <span class="inline-flex shrink-0 items-center rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
+              {{ getAssetTypeLabel(item.type) }}
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Preço Manual: <strong class="text-foreground">{{ item.manualPrice > 0 ? (item.manualPrice | moneyPipe) : '-' }}</strong></span>
+            @if (item.type === 'FIXED_INCOME') {
+              <span>{{ item.contractedRate ? ((item.contractedRate * 100).toFixed(2) + '% a.a.') : '-' }}</span>
+            }
+          </div>
+
+          <div class="flex items-center justify-end gap-1 border-t border-muted/15 pt-2">
+            <button type="button" (click)="openAssetHistory(item)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Histórico de Movimentações">
+              <i class="fa-solid fa-clock-rotate-left text-sm"></i>
+            </button>
+            <button type="button" (click)="openTransactionModal(item.id)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Nova Operação">
+              <i class="fa-solid fa-plus text-sm"></i>
+            </button>
+            <button type="button" (click)="openAssetModal(item)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              title="Editar Ativo">
+              <i class="fa-solid fa-pen-to-square text-sm"></i>
+            </button>
+            <button type="button" (click)="deleteAsset(item.id)"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+              title="Excluir Ativo">
+              <i class="fa-solid fa-trash text-sm"></i>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:flex border-muted/20 bg-background min-w-full flex-col rounded-xl border p-2">
       <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[calc(100vh_-_20rem)] grow overflow-auto px-5">
         <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
           <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">

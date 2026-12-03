@@ -1,8 +1,8 @@
-<div class="border-muted/20 bg-card w-[960px] max-w-[95vw] rounded-xl border p-6 shadow-xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <i class="fa-solid {{ data.categoryId || data.subcategoryId ? 'fa-layer-group' : 'fa-building-columns' }} text-primary text-base"></i>
-      <h2 class="text-foreground text-lg font-semibold">Operações &bull; {{ data.title || data.bankName }}</h2>
+<div class="border-muted/20 bg-card w-[960px] max-w-[95vw] rounded-xl border p-4 sm:p-6 shadow-xl">
+  <div class="mb-4 sm:mb-5 flex items-center justify-between gap-2">
+    <div class="flex min-w-0 items-center gap-2">
+      <i class="fa-solid {{ data.categoryId || data.subcategoryId ? 'fa-layer-group' : 'fa-building-columns' }} text-primary shrink-0 text-base"></i>
+      <h2 class="text-foreground truncate text-base sm:text-lg font-semibold">Operações &bull; {{ data.title || data.bankName }}</h2>
     </div>
     <button
       type="button"
@@ -73,7 +73,87 @@
       <p class="text-muted-foreground mt-3 text-xs">Carregando operações...</p>
     </div>
   } @else if (operations.length > 0) {
-    <div class="border-muted/20 bg-background flex min-w-full flex-col rounded-xl border p-2">
+    <!-- Mobile Cards -->
+    <div class="md:hidden max-h-[380px] space-y-2.5 overflow-y-auto pr-1">
+      @for (item of sortedOperations; track item.id) {
+        <div class="border-muted/20 bg-background rounded-xl border p-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-foreground truncate text-sm font-semibold">{{ item.categoryName || '-' }}</p>
+              @if (item.subcategoryNames?.length > 0) {
+                <div class="mt-0.5 flex flex-wrap gap-1">
+                  @for (subName of item.subcategoryNames; track subName) {
+                    <span class="inline-flex items-center rounded bg-muted/60 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      {{ subName }}
+                    </span>
+                  }
+                </div>
+              } @else if (item.subcategoryName) {
+                <span class="text-muted-foreground block text-[11px]">{{ item.subcategoryName }}</span>
+              }
+            </div>
+            <span class="shrink-0 text-sm font-bold whitespace-nowrap" [ngClass]="isInflow(item) ? 'text-emerald-500' : 'text-rose-500'">
+              {{ isInflow(item) ? '+' : '-' }} {{ item.value | moneyPipe }}
+            </span>
+          </div>
+          <div class="mt-1.5 text-xs text-muted-foreground">
+            @if (item.type === 'transfer') {
+              <p class="text-foreground font-medium">{{ item.description || 'Transferência' }}</p>
+              <p class="text-[11px]">
+                {{ item.bankName || '-' }} <i class="fa-solid fa-arrow-right text-[9px] text-blue-400 mx-0.5"></i> {{ item.destinationBankName || '-' }}
+              </p>
+            } @else if (item.description) {
+              <p>{{ item.description }}</p>
+            }
+          </div>
+          <div class="border-muted/15 mt-2 flex items-center justify-between border-t pt-2">
+            <div class="flex items-center gap-2 text-[11px]">
+              @if (item.type === 'income') {
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-600 dark:text-emerald-400">
+                  <i class="fa-solid fa-arrow-trend-up text-[9px]"></i> Receita
+                </span>
+              } @else if (item.type === 'transfer') {
+                <span class="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 font-medium text-blue-600 dark:text-blue-400">
+                  <i class="fa-solid fa-arrow-right-arrow-left text-[9px]"></i>
+                  {{ item.destinationBankId === data.bankId ? 'Transf. Entrada' : 'Transf. Saída' }}
+                </span>
+              } @else if (item.type === 'adjustment') {
+                <span class="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 font-medium text-purple-600 dark:text-purple-400">
+                  <i class="fa-solid fa-sliders text-[9px]"></i> Ajuste
+                </span>
+              } @else {
+                <span class="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 font-medium text-rose-600 dark:text-rose-400">
+                  <i class="fa-solid fa-arrow-trend-down text-[9px]"></i> Despesa
+                </span>
+              }
+              <span class="text-muted-foreground">{{ item.createdAt | date: 'dd/MM/yyyy HH:mm':'UTC' }}</span>
+            </div>
+            <div class="flex items-center gap-1">
+              <button
+                type="button"
+                (click)="editOperation(item.id)"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                title="Editar Operação">
+                <i class="fa-solid fa-pen-to-square text-xs"></i>
+              </button>
+              <button
+                type="button"
+                (click)="deleteOperation(item.id)"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+                title="Excluir Operação">
+                <i class="fa-solid fa-trash text-xs"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+      <div class="border-muted/20 bg-background flex items-center justify-between rounded-xl border px-3 py-2.5 text-xs font-bold">
+        <span class="text-foreground uppercase">Total ({{ operations.length }} {{ operations.length === 1 ? 'lançamento' : 'lançamentos' }})</span>
+        <span [ngClass]="periodNet >= 0 ? 'text-emerald-500' : 'text-rose-500'">{{ periodNet | moneyPipe }}</span>
+      </div>
+    </div>
+
+    <div class="border-muted/20 bg-background hidden md:flex min-w-full flex-col rounded-xl border p-2">
       <div class="scrollbar-thumb-rounded scrollbar-track-rounded scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-[380px] grow overflow-auto px-4">
         <table class="text-muted-foreground table w-full table-auto border-collapse border-0 text-left align-middle leading-5">
           <thead class="border-muted/20 bg-background text-muted-foreground sticky top-0 z-10 border-b text-xs font-semibold uppercase">
