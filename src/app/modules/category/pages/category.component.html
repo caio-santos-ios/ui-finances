@@ -127,7 +127,7 @@
             <span class="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 font-medium text-muted-foreground">Excluído</span>
           } @else {
             <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 font-medium text-amber-500">
-              Discricionário ({{ item.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})
+              Não essencial ({{ item.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})
             </span>
           }
         }
@@ -323,7 +323,7 @@
                   </span>
                 } @else {
                   <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500">
-                    <i class="fa-solid fa-cart-shopping text-[10px]"></i> Discricionário
+                    <i class="fa-solid fa-cart-shopping text-[10px]"></i> Não essencial
                     <span class="text-[10px] text-muted-foreground">({{ item.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})</span>
                   </span>
                 }
@@ -410,7 +410,7 @@
                       <span class="inline-flex items-center gap-1 rounded-full bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Excluído</span>
                     } @else {
                       <span class="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-500">
-                        Discricionário ({{ sub.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})
+                        Não essencial ({{ sub.lifeCostRecurrence === 'FIXED' ? 'Fixo' : 'Var.' }})
                       </span>
                     }
                   } @else {
