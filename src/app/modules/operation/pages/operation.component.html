@@ -47,6 +47,9 @@
         <option value="">Todas</option>
         @for (cat of categories; track cat.id) {
           <option [value]="cat.id">{{ cat.name }}</option>
+          @for (sub of cat.subcategories || []; track sub.id) {
+            <option [value]="'sub:' + sub.id">&nbsp;&nbsp;↳ {{ sub.name }}</option>
+          }
         }
       </select>
     </div>

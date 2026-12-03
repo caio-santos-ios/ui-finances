@@ -134,7 +134,7 @@ export class OperationComponent extends MyFinance implements OnInit {
   async loadSelects(): Promise<void> {
     try {
       const [categoriesRes, banksRes] = await Promise.all([
-        api.get('/categories/select?deleted=false'),
+        api.get('/categories/tree'),
         api.get('/banks/select?deleted=false'),
       ]);
       this.categories = categoriesRes.data?.data ?? [];
@@ -177,7 +177,13 @@ export class OperationComponent extends MyFinance implements OnInit {
       });
 
       if (this.filters.description.trim()) params.append('regex$description', this.filters.description.trim());
-      if (this.filters.categoryId) params.append('categoryId', this.filters.categoryId);
+      if (this.filters.categoryId) {
+        if (this.filters.categoryId.startsWith('sub:')) {
+          params.append('subcategoryId', this.filters.categoryId.slice(4));
+        } else {
+          params.append('categoryId', this.filters.categoryId);
+        }
+      }
       if (this.filters.bankId) params.append('bankId', this.filters.bankId);
       if (this.filters.type) params.append('type', this.filters.type);
       if (this.filters.startDate) params.append('gte$createdAt', this.filters.startDate);
