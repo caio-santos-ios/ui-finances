@@ -200,10 +200,17 @@ export class AssetValuationModalComponent extends MyFinance implements OnInit {
         text: 'Deseja remover este registro de valorização? O valor do bem será recalculado.',
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonColor: '#e11d48',
-        cancelButtonColor: '#64748b',
-        confirmButtonText: 'Sim, excluir',
+        confirmButtonText: 'Excluir',
         cancelButtonText: 'Cancelar',
+        customClass: {
+          popup: 'bg-card text-foreground border border-border rounded-xl shadow-2xl',
+          title: 'text-foreground font-semibold',
+          htmlContainer: 'text-muted-foreground',
+          confirmButton: 'bg-primary text-primary-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+          cancelButton: 'bg-muted text-muted-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+          actions: 'gap-2',
+        },
+        buttonsStyling: false,
       });
 
       if (!result.isConfirmed) return;

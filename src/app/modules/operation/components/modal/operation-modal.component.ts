@@ -5,6 +5,7 @@ import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angula
 import { api } from 'src/app/shared/api/api';
 import { MyFinance } from 'src/app/core/utils/my-finance.util';
 import { NgxMaskDirective } from 'ngx-mask';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-operation-modal',
@@ -251,6 +252,26 @@ export class OperationModalComponent extends MyFinance implements OnInit {
 
   async deleteAttachment(att: any) {
     if (!att?.id || this.deletingAttachmentId) return;
+
+    const result = await Swal.fire({
+      title: 'Excluir anexo?',
+      text: `Deseja realmente excluir o anexo "${this.getAttachmentName(att)}"?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Excluir',
+      cancelButtonText: 'Cancelar',
+      customClass: {
+        popup: 'bg-card text-foreground border border-border rounded-xl shadow-2xl',
+        title: 'text-foreground font-semibold',
+        htmlContainer: 'text-muted-foreground',
+        confirmButton: 'bg-primary text-primary-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        cancelButton: 'bg-muted text-muted-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        actions: 'gap-2',
+      },
+      buttonsStyling: false,
+    });
+    if (!result.isConfirmed) return;
+
     this.deletingAttachmentId = att.id;
     this.cdr.markForCheck();
     try {
