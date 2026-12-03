@@ -108,7 +108,8 @@ export class AssetValuationModalComponent extends MyFinance implements OnInit {
   editValuation(item: any) {
     this.editingId = item.id;
     this.showAddForm = true;
-    const formattedDate = item.date ? item.date.split('T')[0] : new Date().toISOString().split('T')[0];
+    const rawDate = item.date || item.valuationDate;
+    const formattedDate = rawDate ? String(rawDate).split('T')[0] : new Date().toISOString().split('T')[0];
     this.form.patchValue({
       type: item.type,
       mode: 'delta',

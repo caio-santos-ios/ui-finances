@@ -1,8 +1,8 @@
-<div class="border-muted/20 bg-card w-[680px] max-w-[95vw] rounded-xl border p-6 shadow-xl">
-  <div class="mb-5 flex items-center justify-between">
-    <div class="flex items-center gap-2">
-      <i class="fa-solid fa-chart-line text-primary text-base"></i>
-      <h2 class="text-foreground text-lg font-semibold">Histórico de Valorização &bull; {{ asset.name }}</h2>
+<div class="border-muted/20 bg-card w-[680px] max-w-[95vw] rounded-xl border p-4 sm:p-6 shadow-xl">
+  <div class="mb-4 sm:mb-5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex min-w-0 items-center gap-2">
+      <i class="fa-solid fa-chart-line text-primary shrink-0 text-base"></i>
+      <h2 class="text-foreground truncate text-base sm:text-lg font-semibold">Histórico de Valorização &bull; {{ asset.name }}</h2>
     </div>
     <div class="flex items-center gap-2">
       @if (!showAddForm) {
@@ -41,17 +41,17 @@
 
         <div>
           <label class="text-foreground mb-1 block text-xs font-semibold">Modo de Cálculo</label>
-          <select formControlName="calculationMode"
+          <select formControlName="mode"
             class="border-muted/20 bg-background text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition">
-            <option value="difference">Informar Diferença / Variação</option>
-            <option value="total">Informar Novo Valor Total</option>
+            <option value="delta">Informar Diferença / Variação</option>
+            <option value="newValue">Informar Novo Valor Total</option>
           </select>
         </div>
 
-        @if (form.get('calculationMode')?.value === 'total') {
+        @if (form.get('mode')?.value === 'newValue') {
           <div>
             <label class="text-foreground mb-1 block text-xs font-semibold">Novo Valor Total do Bem</label>
-            <input type="text" formControlName="newTotalValue" mask="separator.2" thousandSeparator="." decimalMarker="," prefix="R$ " placeholder="R$ 0,00"
+            <input type="text" formControlName="newValue" mask="separator.2" thousandSeparator="." decimalMarker="," prefix="R$ " placeholder="R$ 0,00"
               class="border-muted/20 bg-background text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition" />
           </div>
         } @else {
@@ -64,7 +64,7 @@
 
         <div>
           <label class="text-foreground mb-1 block text-xs font-semibold">Data da Avaliação</label>
-          <input type="date" formControlName="valuationDate"
+          <input type="date" formControlName="date"
             class="border-muted/20 bg-background text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition" />
         </div>
 
@@ -76,11 +76,11 @@
       </div>
 
       <div class="mt-4 flex justify-end gap-2">
-        <app-button type="button" (buttonClick)="cancelForm()" impact="bold" tone="light" shape="rounded" size="small">
-          <i class="fa-solid fa-xmark mr-1"></i> Cancelar
+        <app-button type="button" (buttonClick)="cancelForm()" impact="bold" tone="light" shape="rounded" size="medium">
+          <i class="fa-solid fa-xmark mr-1.5"></i> Cancelar
         </app-button>
-        <app-button type="submit" [isLoading]="isSaving" impact="bold" tone="primary" shape="rounded" size="small">
-          <i class="fa-solid fa-check mr-1"></i> {{ editingId ? 'Salvar Edição' : 'Registrar' }}
+        <app-button type="submit" [isLoading]="isSaving" impact="bold" tone="primary" shape="rounded" size="medium">
+          <i class="fa-solid fa-check mr-1.5"></i> {{ editingId ? 'Salvar Edição' : 'Registrar' }}
         </app-button>
       </div>
     </form>
@@ -106,7 +106,7 @@
                     <i class="fa-solid {{ item.type === 'appreciation' ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down' }} mr-1 text-[10px]"></i>
                     {{ item.type === 'appreciation' ? '+ Valorização' : '- Desvalorização' }}
                   </span>
-                  <span class="text-muted-foreground text-xs">{{ item.valuationDate | date:'dd/MM/yyyy':'UTC' }}</span>
+                  <span class="text-muted-foreground text-xs">{{ (item.date || item.valuationDate) | date:'dd/MM/yyyy':'UTC' }}</span>
                 </div>
 
                 <div class="flex items-center gap-1">
