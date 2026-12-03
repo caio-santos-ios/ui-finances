@@ -147,7 +147,7 @@ export class LifeCostComponent extends MyFinance implements OnInit {
   }
 
   openOperationsModal(item: any, type: string, typeLabel: string) {
-    this.dialog.open(LifeCostOperationsModalComponent, {
+    const ref = this.dialog.open(LifeCostOperationsModalComponent, {
       data: {
         year: item.year,
         month: item.month,
@@ -155,6 +155,11 @@ export class LifeCostComponent extends MyFinance implements OnInit {
         type,
         typeLabel,
       },
+    });
+    ref.closed.subscribe((changed) => {
+      if (changed) {
+        this.loadAll();
+      }
     });
   }
 }

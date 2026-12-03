@@ -39,10 +39,30 @@
             <p class="text-muted-foreground mt-1.5 text-xs">{{ item.description }}</p>
           }
           <div class="border-muted/15 mt-2 flex items-center justify-between border-t pt-2 text-xs">
-            <span class="text-muted-foreground">{{ item.createdAt | date: 'dd/MM/yyyy' }}</span>
-            <span class="rounded-full bg-muted/40 px-2 py-0.5 text-[10px] font-semibold uppercase text-foreground">
-              {{ item.type === 'income' ? 'Receita' : item.type === 'transfer' ? 'Transferência' : item.type === 'adjustment' ? 'Ajuste' : 'Despesa' }}
-            </span>
+            <div class="flex items-center gap-2">
+              <span class="rounded-full bg-muted/40 px-2 py-0.5 text-[10px] font-semibold uppercase text-foreground">
+                {{ item.type === 'income' ? 'Receita' : item.type === 'transfer' ? 'Transferência' : item.type === 'adjustment' ? 'Ajuste' : 'Despesa' }}
+              </span>
+              <span class="text-muted-foreground">{{ item.createdAt | date: 'dd/MM/yyyy' }}</span>
+            </div>
+            @if (item.type !== 'adjustment') {
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  (click)="editOperation(item.id)"
+                  class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  title="Editar Operação">
+                  <i class="fa-solid fa-pen-to-square text-xs"></i>
+                </button>
+                <button
+                  type="button"
+                  (click)="deleteOperation(item.id)"
+                  class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+                  title="Excluir Operação">
+                  <i class="fa-solid fa-trash text-xs"></i>
+                </button>
+              </div>
+            }
           </div>
         </div>
       }
@@ -89,6 +109,7 @@
                   <i class="fa-solid {{ sortColumn === 'createdAt' ? (sortDirection === 'asc' ? 'fa-arrow-up-long text-primary' : 'fa-arrow-down-long text-primary') : 'fa-sort text-muted-foreground/30 group-hover:text-muted-foreground/70' }} text-[11px] transition-colors"></i>
                 </div>
               </th>
+              <th class="py-3 px-3 text-right">Ações</th>
             </tr>
           </thead>
           <tbody class="divide-muted/10 divide-y text-sm">
@@ -131,6 +152,24 @@
                 </td>
                 <td class="py-2.5 px-3 text-xs text-muted-foreground">
                   {{ item.createdAt | date: 'dd/MM/yyyy' }}
+                </td>
+                <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                  @if (item.type !== 'adjustment') {
+                    <button
+                      type="button"
+                      (click)="editOperation(item.id)"
+                      class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                      title="Editar Operação">
+                      <i class="fa-solid fa-pen-to-square text-xs"></i>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="deleteOperation(item.id)"
+                      class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors"
+                      title="Excluir Operação">
+                      <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                  }
                 </td>
               </tr>
             }
