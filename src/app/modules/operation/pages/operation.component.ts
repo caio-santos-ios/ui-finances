@@ -246,6 +246,9 @@ export class OperationComponent extends MyFinance implements OnInit {
         type: item.type,
         categoryId: item.categoryId || '',
         subcategoryId: item.subcategoryId || null,
+        subcategoryIds: Array.isArray(item.subcategoryIds) && item.subcategoryIds.length > 0
+          ? item.subcategoryIds
+          : (item.subcategoryId ? [item.subcategoryId] : []),
         bankId: item.bankId || '',
         destinationBankId: item.destinationBankId || '',
         value: Number(item.value) || 0,

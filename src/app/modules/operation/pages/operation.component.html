@@ -187,7 +187,15 @@
           }
           <td class="py-3 px-4 font-medium text-foreground">
             <span>{{item.categoryName || "-"}}</span>
-            @if (item.subcategoryName) {
+            @if (item.subcategoryNames?.length > 0) {
+              <div class="mt-0.5 flex flex-wrap gap-1">
+                @for (subName of item.subcategoryNames; track subName) {
+                  <span class="inline-flex items-center rounded bg-muted/60 px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">
+                    {{ subName }}
+                  </span>
+                }
+              </div>
+            } @else if (item.subcategoryName) {
               <span class="block text-xs font-normal text-muted-foreground">
                 <i class="fa-solid fa-turn-up rotate-90 text-[9px] mr-1"></i>{{ item.subcategoryName }}
               </span>

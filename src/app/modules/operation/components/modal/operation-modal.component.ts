@@ -50,9 +50,29 @@ export class OperationModalComponent extends MyFinance implements OnInit {
   get isDeductibleCategory(): boolean {
     if (this.form?.value?.type !== 'expense') return false;
     const cat = this.categories.find((c) => c.id === this.form?.value?.categoryId);
-    const sub = (cat?.subcategories ?? []).find((s: any) => s.id === this.form?.value?.subcategoryId);
-    if (sub?.irTreatment === 'DEDUCTION') return true;
+    const selectedIds: string[] = this.form?.value?.subcategoryIds || [];
+    const hasDeductibleSub = (cat?.subcategories ?? []).some(
+      (s: any) => selectedIds.includes(s.id) && s.irTreatment === 'DEDUCTION',
+    );
+    if (hasDeductibleSub) return true;
     return cat?.irTreatment === 'DEDUCTION';
+  }
+
+  isSubcategorySelected(id: string): boolean {
+    const ids: string[] = this.form?.value?.subcategoryIds || [];
+    return ids.includes(id);
+  }
+
+  toggleSubcategory(id: string): void {
+    const current: string[] = [...(this.form?.value?.subcategoryIds || [])];
+    const idx = current.indexOf(id);
+    if (idx >= 0) {
+      current.splice(idx, 1);
+    } else {
+      current.push(id);
+    }
+    this.form.patchValue({ subcategoryIds: current }, { emitEvent: false });
+    this.cdr.markForCheck();
   }
 
   async ngOnInit(): Promise<void> {
@@ -63,7 +83,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     this.form = this.formBuilder.group({
       type: ['income', [Validators.required]],
       categoryId: [''],
-      subcategoryId: [''],
+      subcategoryIds: [[] as string[]],
       bankId: ['', [Validators.required]],
       destinationBankId: [''],
       value: ['', [Validators.required]],
@@ -87,7 +107,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     }
 
     this.form.get('type')?.valueChanges.subscribe(async (type) => {
-      this.form.patchValue({ categoryId: '', subcategoryId: '', destinationBankId: '' }, { emitEvent: false });
+      this.form.patchValue({ categoryId: '', subcategoryIds: [], destinationBankId: '' }, { emitEvent: false });
       if (type !== 'transfer') {
         await this.getCategories();
       } else {
@@ -98,7 +118,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     });
 
     this.form.get('categoryId')?.valueChanges.subscribe(() => {
-      this.form.patchValue({ subcategoryId: '' }, { emitEvent: false });
+      this.form.patchValue({ subcategoryIds: [] }, { emitEvent: false });
       this.cdr.markForCheck();
     });
 
@@ -122,11 +142,14 @@ export class OperationModalComponent extends MyFinance implements OnInit {
       }
       const [datePart, timeFull] = (this.operation.createdAt || '').split('T');
       const timePart = timeFull ? timeFull.slice(0, 5) : '00:00';
+      const subIds: string[] = Array.isArray(this.operation.subcategoryIds) && this.operation.subcategoryIds.length > 0
+        ? this.operation.subcategoryIds
+        : (this.operation.subcategoryId ? [this.operation.subcategoryId] : []);
       this.form.patchValue(
         {
           ...this.operation,
           categoryId: this.operation.categoryId || '',
-          subcategoryId: this.operation.subcategoryId || '',
+          subcategoryIds: subIds,
           bankId: this.operation.bankId || '',
           destinationBankId: this.operation.destinationBankId || '',
           createdAt: datePart,
@@ -290,7 +313,11 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     const body = { ...this.form.value };
     if (!body.value) body.value = 0;
     if (!body.repeat) body.recurrence = '';
-    body.subcategoryId = body.type !== 'transfer' && body.subcategoryId ? body.subcategoryId : null;
+    const subIds: string[] = body.type !== 'transfer' && Array.isArray(body.subcategoryIds)
+      ? body.subcategoryIds.filter((x: string) => !!x)
+      : [];
+    body.subcategoryIds = subIds;
+    body.subcategoryId = subIds.length > 0 ? subIds[0] : null;
     if (includeTempParent && this.attachments.length > 0) {
       body.parentId = this.tempParentId;
     }
