@@ -29,9 +29,14 @@ export class BankModalComponent extends MyFinance implements OnInit {
     return !!this.dialogData?.id;
   }
 
+  get isCustom(): boolean {
+    return this.form?.value?.code === '__custom__';
+  }
+
   async ngOnInit(): Promise<void> {
     this.form = this.formBuilder.group({
       code: ['', [Validators.required]],
+      customName: [''],
     });
 
     await this.getTypeBanks();
@@ -44,7 +49,15 @@ export class BankModalComponent extends MyFinance implements OnInit {
     try {
       const { data } = await api.get(`/banks/${id}`);
       this.bank = data.data;
-      this.form.patchValue({ ...this.bank });
+      const inCatalog = this.typeBanks.some((x: any) => x.code === this.bank?.code);
+      if (inCatalog || !this.bank?.code) {
+        this.form.patchValue({ ...this.bank });
+      } else {
+        this.form.patchValue({
+          code: '__custom__',
+          customName: this.bank?.name || '',
+        });
+      }
     } catch (error) {
       this.normalizeErr(error);
     } finally {
@@ -63,17 +76,45 @@ export class BankModalComponent extends MyFinance implements OnInit {
     }
   }
 
+  private buildPayload(): { code: string; name: string } | null {
+    const rawCode = this.form.value.code;
+    if (rawCode === '__custom__') {
+      const customName = String(this.form.value.customName || '').trim();
+      if (!customName) {
+        this.toastWarning('Informe o nome do banco ou corretora.');
+        return null;
+      }
+      const slug = customName
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+      return {
+        code: slug ? `custom-${slug}` : `custom-${Date.now()}`,
+        name: customName,
+      };
+    }
+
+    if (!rawCode) {
+      this.toastWarning('Selecione um banco ou corretora.');
+      return null;
+    }
+
+    const typeBank = this.typeBanks.find((x: any) => x.code == rawCode);
+    return {
+      code: rawCode,
+      name: typeBank?.name || this.bank?.name || '',
+    };
+  }
+
   async create() {
     if (this.isLoading) return;
+    const body = this.buildPayload();
+    if (!body) return;
+
     this.isLoading = true;
     try {
-      const body = this.form.value;
-      if (body.code) {
-        const typeBank = this.typeBanks.find((x: any) => x.code == body.code);
-        if (typeBank) {
-          body.name = typeBank.name;
-        }
-      }
       await api.post('/banks', body);
       this.dialog.close(true);
     } catch (error) {
@@ -86,17 +127,11 @@ export class BankModalComponent extends MyFinance implements OnInit {
 
   async update() {
     if (this.isLoading) return;
+    const body = this.buildPayload();
+    if (!body) return;
+
     this.isLoading = true;
     try {
-      const body = this.form.value;
-      if (body.code) {
-        const typeBank = this.typeBanks.find((x: any) => x.code == body.code);
-        if (typeBank) {
-          body.name = typeBank.name;
-        } else if (this.bank?.name) {
-          body.name = this.bank.name;
-        }
-      }
       await api.put('/banks', { ...body, id: this.dialogData.id });
       this.dialog.close(true);
     } catch (error) {
