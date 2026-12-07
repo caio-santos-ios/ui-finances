@@ -54,9 +54,9 @@
             }
             <!-- Tooltip -->
             @if (!menuService.showSideBar) {
-              <div class="pointer-events-none z-10 fixed h-[36px]">
+              <div class="pointer-events-none fixed z-50 h-[36px]">
                 <span
-                  class="z-1 bg-foreground text-background absolute w-auto min-w-max translate-y-[2px] scale-0 rounded-md p-2 text-xs font-bold shadow-md transition-all duration-200 group-hover:scale-100 ltr:origin-left ltr:translate-x-10 rtl:origin-right rtl:-translate-x-10">
+                  class="bg-foreground text-background absolute z-50 w-auto min-w-max translate-y-[2px] scale-0 rounded-md p-2 text-xs font-bold shadow-md transition-all duration-200 group-hover:scale-100 ltr:origin-left ltr:translate-x-10 rtl:origin-right rtl:-translate-x-10">
                   {{ item.label }}
                 </span>
               </div>
