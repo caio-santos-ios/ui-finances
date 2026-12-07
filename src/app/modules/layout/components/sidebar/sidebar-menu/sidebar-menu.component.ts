@@ -24,7 +24,9 @@ export class SidebarMenuComponent implements OnInit {
   constructor(public menuService: MenuService) {}
 
   public toggleMenu(subMenu: SubMenuItem) {
-    this.menuService.toggleMenu(subMenu);
+    if (subMenu.children) {
+      this.menuService.toggleMenu(subMenu);
+    }
   }
 
   ngOnInit(): void {}
