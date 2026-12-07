@@ -92,6 +92,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
       time: [currentTime, [Validators.required]],
       description: ['', [Validators.required]],
       repeat: [false],
+      planned: [false],
       recurrence: [''],
       payeeName: [''],
       payeeDocument: [''],
@@ -156,6 +157,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
           createdAt: datePart,
           time: timePart,
           repeat: !!this.operation.repeat,
+          planned: !!this.operation.planned,
           recurrence: this.operation.recurrence || '',
           payeeName: this.operation.payeeName || '',
           payeeDocument: this.operation.payeeDocument || '',
@@ -334,6 +336,7 @@ export class OperationModalComponent extends MyFinance implements OnInit {
     const body = { ...this.form.value };
     if (!body.value) body.value = 0;
     if (!body.repeat) body.recurrence = '';
+    if (body.type !== 'expense') body.planned = false;
     const subIds: string[] = body.type !== 'transfer' && Array.isArray(body.subcategoryIds)
       ? body.subcategoryIds.filter((x: string) => !!x)
       : [];
