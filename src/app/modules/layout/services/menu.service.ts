@@ -41,6 +41,7 @@ export class MenuService implements OnDestroy {
 
     let sub = this.router.events.subscribe((event) => {
       if (event instanceof NavigationEnd) {
+        this._showMobileMenu.set(false);
         const updated = this._pagesMenu().map((menu) => {
           let activeGroup = false;
           const items = menu.items.map((subMenu) => {

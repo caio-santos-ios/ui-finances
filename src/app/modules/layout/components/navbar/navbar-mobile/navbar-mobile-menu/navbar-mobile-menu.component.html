@@ -7,7 +7,8 @@
           <!-- Menu List -->
           <div
             (click)="toggleMenu(item)"
-            class="text-muted-foreground hover:text-foreground group flex grow items-center gap-4">
+            [routerLink]="!item.children && item.route ? item.route : null"
+            class="text-muted-foreground hover:text-foreground group flex grow cursor-pointer items-center gap-4">
             <!-- Icon -->
             <div [ngClass]="item.active && !menuService.showSideBar ? 'text-primary' : 'text-muted-foreground/50'">
             </div>
@@ -19,7 +20,6 @@
             <!-- Workaround:: Enable routerLink -->
             <ng-template #parentMenu let-item="item">
               <div
-                routerLink="{{ item.route }}"
                 class="text-muted-foreground hover:text-primary flex h-[36px] cursor-pointer items-center justify-start rounded-sm">
                 <a
                   routerLinkActive="text-primary"
