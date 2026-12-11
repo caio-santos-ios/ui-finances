@@ -240,6 +240,26 @@ export class OperationComponent extends MyFinance implements OnInit {
 
   async duplicateOperation(item: any) {
     if (!item?.id || this.duplicatingId) return;
+
+    const result = await Swal.fire({
+      title: 'Duplicar operação?',
+      text: 'Deseja realmente duplicar a operação?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Duplicar',
+      cancelButtonText: 'Cancelar',
+      customClass: {
+        popup: 'bg-card text-foreground border border-border rounded-xl shadow-2xl',
+        title: 'text-foreground font-semibold',
+        htmlContainer: 'text-muted-foreground',
+        confirmButton: 'bg-primary text-primary-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        cancelButton: 'bg-muted text-muted-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        actions: 'gap-2',
+      },
+      buttonsStyling: false,
+    });
+    if (!result.isConfirmed) return;
+
     this.duplicatingId = item.id;
     this.cdr.markForCheck();
     try {
@@ -259,6 +279,7 @@ export class OperationComponent extends MyFinance implements OnInit {
         createdAt: item.createdAt || fallbackDate,
         description: item.description || '',
         repeat: !!item.repeat,
+        planned: !!item.planned,
         recurrence: item.repeat ? (item.recurrence || '') : '',
         payeeName: item.payeeName || '',
         payeeDocument: item.payeeDocument || '',
