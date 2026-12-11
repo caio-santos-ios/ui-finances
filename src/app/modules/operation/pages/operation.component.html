@@ -43,13 +43,11 @@
       <label class="text-foreground mb-1.5 block text-xs font-semibold">Categoria</label>
       <select
         [(ngModel)]="filters.categoryId"
+        (change)="onFilterCategoryChange()"
         class="border-muted/20 bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition">
         <option value="">Todas</option>
         @for (cat of categories; track cat.id) {
           <option [value]="cat.id">{{ cat.name }}</option>
-          @for (sub of cat.subcategories || []; track sub.id) {
-            <option [value]="'sub:' + sub.id">&nbsp;&nbsp;↳ {{ sub.name }}</option>
-          }
         }
       </select>
     </div>
@@ -93,6 +91,33 @@
         [(ngModel)]="filters.endDate"
         class="border-muted/20 bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-sm outline-none transition" />
     </div>
+
+    @if (filterSubcategories.length > 0) {
+      <div class="sm:col-span-2 lg:col-span-3">
+        <div class="mb-1.5 flex items-center justify-between">
+          <label class="text-foreground block text-xs font-semibold">Subcategorias (opcional)</label>
+          @if (filters.subcategoryIds.length > 0) {
+            <span class="text-primary text-[11px] font-semibold">
+              {{ filters.subcategoryIds.length }} {{ filters.subcategoryIds.length === 1 ? 'selecionada' : 'selecionadas' }}
+            </span>
+          }
+        </div>
+        <div class="border-muted/20 bg-card flex flex-wrap gap-1.5 rounded-lg border p-2.5">
+          @for (sub of filterSubcategories; track sub.id) {
+            <button
+              type="button"
+              (click)="toggleFilterSubcategory(sub.id)"
+              class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors"
+              [class]="isFilterSubcategorySelected(sub.id)
+                ? 'border-primary bg-primary/15 text-primary'
+                : 'border-muted/30 bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground'">
+              <i class="fa-solid text-[10px]" [class]="isFilterSubcategorySelected(sub.id) ? 'fa-check' : 'fa-plus'"></i>
+              <span>{{ sub.name }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
   </div>
 
   <div class="mt-4 flex justify-end gap-2">

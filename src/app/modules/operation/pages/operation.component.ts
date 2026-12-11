@@ -33,6 +33,7 @@ export class OperationComponent extends MyFinance implements OnInit {
   filters = {
     description: '',
     categoryId: '',
+    subcategoryIds: [] as string[],
     bankId: '',
     type: '',
     startDate: '',
@@ -146,6 +147,30 @@ export class OperationComponent extends MyFinance implements OnInit {
     }
   }
 
+  get filterSubcategories(): any[] {
+    if (!this.filters.categoryId) return [];
+    const cat = this.categories.find((c) => c.id === this.filters.categoryId);
+    return cat?.subcategories ?? [];
+  }
+
+  onFilterCategoryChange(): void {
+    this.filters.subcategoryIds = [];
+  }
+
+  isFilterSubcategorySelected(id: string): boolean {
+    return this.filters.subcategoryIds.includes(id);
+  }
+
+  toggleFilterSubcategory(id: string): void {
+    const idx = this.filters.subcategoryIds.indexOf(id);
+    if (idx >= 0) {
+      this.filters.subcategoryIds = this.filters.subcategoryIds.filter((s) => s !== id);
+    } else {
+      this.filters.subcategoryIds = [...this.filters.subcategoryIds, id];
+    }
+    this.cdr.markForCheck();
+  }
+
   toggleFilters(): void {
     this.showFilters = !this.showFilters;
   }
@@ -158,6 +183,7 @@ export class OperationComponent extends MyFinance implements OnInit {
     this.filters = {
       description: '',
       categoryId: '',
+      subcategoryIds: [],
       bankId: '',
       type: '',
       startDate: '',
@@ -177,12 +203,9 @@ export class OperationComponent extends MyFinance implements OnInit {
       });
 
       if (this.filters.description.trim()) params.append('regex$description', this.filters.description.trim());
-      if (this.filters.categoryId) {
-        if (this.filters.categoryId.startsWith('sub:')) {
-          params.append('subcategoryId', this.filters.categoryId.slice(4));
-        } else {
-          params.append('categoryId', this.filters.categoryId);
-        }
+      if (this.filters.categoryId) params.append('categoryId', this.filters.categoryId);
+      if (this.filters.subcategoryIds.length > 0) {
+        params.append('subcategoryIds', this.filters.subcategoryIds.join(','));
       }
       if (this.filters.bankId) params.append('bankId', this.filters.bankId);
       if (this.filters.type) params.append('type', this.filters.type);
