@@ -189,11 +189,15 @@ export class SettingDashboardComponent extends MyFinance implements OnInit {
       const { data: detailRes } = await api.get(`/dashboard/${item.id}`);
       const src = detailRes?.data ?? item;
 
+      const queryValue = typeof src.query === 'string'
+        ? src.query
+        : JSON.stringify(src.query ?? []);
+
       const body = {
         name: `${src.name || 'Dashboard'} (Cópia)`,
         type: src.type || 'kpi',
         collection: src.collection || 'operations',
-        pipeline: src.pipeline || '',
+        query: queryValue,
         sequence: this.dashboards.length + 1,
         cardClass: src.cardClass || '',
         formats: src.formats ?? null,
