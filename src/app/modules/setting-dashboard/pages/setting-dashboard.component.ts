@@ -193,12 +193,14 @@ export class SettingDashboardComponent extends MyFinance implements OnInit {
         ? src.query
         : JSON.stringify(src.query ?? []);
 
+      const targetSequence = (Number(src.sequence ?? item.sequence) || this.dashboards.length) + 1;
+
       const body = {
         name: `${src.name || 'Dashboard'} (Cópia)`,
         type: src.type || 'kpi',
         collection: src.collection || 'operations',
         query: queryValue,
-        sequence: this.dashboards.length + 1,
+        sequence: targetSequence,
         cardClass: src.cardClass || '',
         formats: src.formats ?? null,
       };
