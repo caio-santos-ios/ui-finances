@@ -26,6 +26,7 @@ export class SettingDashboardComponent extends MyFinance implements OnInit {
   filteredDashboards: any[] = [];
   loading = true;
   isReordering = false;
+  duplicatingId: string | null = null;
   showFilters = false;
 
   filters = {
@@ -158,6 +159,55 @@ export class SettingDashboardComponent extends MyFinance implements OnInit {
         await this.loadData();
       }
     });
+  }
+
+  async duplicateDashboard(item: any): Promise<void> {
+    if (!item?.id || this.duplicatingId) return;
+
+    const result = await Swal.fire({
+      title: 'Duplicar configuração?',
+      text: 'Deseja realmente duplicar a configuração do dashboard?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Duplicar',
+      cancelButtonText: 'Cancelar',
+      customClass: {
+        popup: 'bg-card text-foreground border border-border rounded-xl shadow-2xl',
+        title: 'text-foreground font-semibold',
+        htmlContainer: 'text-muted-foreground',
+        confirmButton: 'bg-primary text-primary-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        cancelButton: 'bg-muted text-muted-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        actions: 'gap-2',
+      },
+      buttonsStyling: false,
+    });
+    if (!result.isConfirmed) return;
+
+    this.duplicatingId = item.id;
+    this.cdr.markForCheck();
+    try {
+      const { data: detailRes } = await api.get(`/dashboard/${item.id}`);
+      const src = detailRes?.data ?? item;
+
+      const body = {
+        name: `${src.name || 'Dashboard'} (Cópia)`,
+        type: src.type || 'kpi',
+        collection: src.collection || 'operations',
+        pipeline: src.pipeline || '',
+        sequence: this.dashboards.length + 1,
+        cardClass: src.cardClass || '',
+        formats: src.formats ?? null,
+      };
+
+      await api.post('/dashboard', body);
+      this.toastSuccess('Configuração de dashboard duplicada com sucesso.');
+      await this.loadData();
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.duplicatingId = null;
+      this.cdr.markForCheck();
+    }
   }
 
   async deleteConfirm(id: string): Promise<void> {

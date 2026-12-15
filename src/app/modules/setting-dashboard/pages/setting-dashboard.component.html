@@ -129,6 +129,14 @@
           <div class="flex items-center gap-1">
             <button
               type="button"
+              (click)="duplicateDashboard(item)"
+              [disabled]="duplicatingId === item.id"
+              class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-50"
+              title="Duplicar Configuração">
+              <i class="fa-solid fa-copy text-xs"></i>
+            </button>
+            <button
+              type="button"
               (click)="openModal(item.id)"
               class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               title="Editar Configuração">
