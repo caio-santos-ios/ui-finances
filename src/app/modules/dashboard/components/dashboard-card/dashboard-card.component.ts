@@ -19,6 +19,7 @@ export class DashboardCardComponent implements OnChanges {
   columns: string[] = [];
   tableRows: Record<string, string>[] = [];
   kpi = '';
+  kpiItems: { label: string; value: string }[] = [];
   kpiIcon = 'fa-solid fa-chart-line';
   kpiIconBg = 'bg-primary/10 text-primary';
 
@@ -38,6 +39,7 @@ export class DashboardCardComponent implements OnChanges {
     this.labels = this.rows.map(r => this.fmt(labelKey, r[labelKey]));
     this.values = this.rows.map(r => Number(r[valueKey] ?? 0));
     this.kpi = this.rows.length ? this.fmt(valueKey, first[valueKey]) : '';
+    this.kpiItems = this.buildKpiItems(first, labelKey, valueKey);
 
     if (this.dashboard?.type === 'stacked-bar') {
       this.buildStackedSeries(first, labelKey, valueKey);
@@ -57,6 +59,43 @@ export class DashboardCardComponent implements OnChanges {
     this.tooltip = { y: { formatter: money } };
 
     this.resolveKpiStyle();
+  }
+
+  get isKpiType(): boolean {
+    return this.dashboard?.type === 'kpi' || this.dashboard?.type === 'kpi-double' || this.dashboard?.type === 'kpi-triple';
+  }
+
+  private buildKpiItems(first: any, labelKey: string, valueKey: string): { label: string; value: string }[] {
+    const type = this.dashboard?.type;
+    if (type !== 'kpi-double' && type !== 'kpi-triple') return [];
+    const limit = type === 'kpi-double' ? 2 : 3;
+    if (!this.rows.length) return [];
+
+    if (this.rows.length > 1) {
+      return this.rows.slice(0, limit).map((r) => ({
+        label: this.fmt(labelKey, r[labelKey]) || '-',
+        value: this.fmtKpiValue(valueKey, r[valueKey]),
+      }));
+    }
+
+    const keys = Object.keys(first).filter((k) => k !== '_id');
+    const targetKeys = keys.length > 0 ? keys.slice(0, limit) : Object.keys(first).slice(0, limit);
+    return targetKeys.map((k) => ({
+      label: k,
+      value: this.fmtKpiValue(k, first[k]),
+    }));
+  }
+
+  private fmtKpiValue(key: string, value: any): string {
+    if (value === null || value === undefined) return 'R$ 0,00';
+    if (this.dashboard?.formats?.[key]) return this.fmt(key, value);
+    if (typeof value === 'number') {
+      const fallback = this.dashboard?.formats?.['total'] ?? this.dashboard?.formats?.['value'] ?? 'currency';
+      if (fallback === 'currency') return this.brl.format(value);
+      if (fallback === 'number') return this.num.format(value);
+      if (fallback === 'percent') return `${this.num.format(value)}%`;
+    }
+    return this.fmt(key, value);
   }
 
   private buildStackedSeries(first: any, labelKey: string, valueKey: string): void {
