@@ -2,6 +2,42 @@
   <app-button (buttonClick)="toggleFilters()" impact="bold" tone="light" shape="rounded" size="medium">
     <i class="fa-solid fa-filter mr-1.5"></i> Filtros
   </app-button>
+  @if (!selectionMode) {
+    <app-button (buttonClick)="toggleSelectionMode()" impact="light" tone="primary" shape="rounded" size="medium">
+      <i class="fa-solid fa-copy mr-1.5"></i> Duplicar em Massa
+    </app-button>
+    <app-button (buttonClick)="toggleSelectionMode()" impact="light" tone="danger" shape="rounded" size="medium">
+      <i class="fa-solid fa-trash-can mr-1.5"></i> Excluir em Massa
+    </app-button>
+  } @else {
+    <app-button (buttonClick)="toggleSelectAllFiltered()" impact="bold" tone="light" shape="rounded" size="medium">
+      <i class="fa-solid {{ allFilteredSelected ? 'fa-square-minus' : 'fa-check-double' }} mr-1.5"></i>
+      {{ allFilteredSelected ? 'Desmarcar Todos' : 'Selecionar Todos' }}
+    </app-button>
+    <app-button
+      (buttonClick)="bulkDuplicateConfirm()"
+      [disabled]="selectedIds.size === 0 || isBulkDuplicating || isBulkDeleting"
+      [isLoading]="isBulkDuplicating"
+      impact="bold"
+      tone="primary"
+      shape="rounded"
+      size="medium">
+      <i class="fa-solid fa-copy mr-1.5"></i> Duplicar ({{ selectedIds.size }})
+    </app-button>
+    <app-button
+      (buttonClick)="bulkDeleteConfirm()"
+      [disabled]="selectedIds.size === 0 || isBulkDeleting || isBulkDuplicating"
+      [isLoading]="isBulkDeleting"
+      impact="bold"
+      tone="danger"
+      shape="rounded"
+      size="medium">
+      <i class="fa-solid fa-trash mr-1.5"></i> Excluir ({{ selectedIds.size }})
+    </app-button>
+    <app-button (buttonClick)="toggleSelectionMode()" impact="bold" tone="light" shape="rounded" size="medium">
+      <i class="fa-solid fa-xmark mr-1.5"></i> Cancelar
+    </app-button>
+  }
   <app-button (buttonClick)="openModal()" impact="bold" tone="primary" shape="rounded" size="medium">
     <i class="fa-solid fa-plus mr-1.5"></i> Adicionar Configuração
   </app-button>
@@ -96,8 +132,9 @@
     @for (item of filteredDashboards; track item.id) {
       <div
         cdkDrag
-        [cdkDragDisabled]="hasActiveFilters || isReordering"
-        [class]="item.wrapperClass + ' relative group transition-all hover:border-primary/40'">
+        [cdkDragDisabled]="hasActiveFilters || isReordering || selectionMode"
+        [class]="item.wrapperClass + ' relative group transition-all hover:border-primary/40'"
+        [class.border-primary]="selectionMode && selectedIds.has(item.id)">
         <div
           *cdkDragPlaceholder
           [class]="item.wrapperClass + ' border-2 border-dashed border-primary/50 bg-primary/5 min-h-[140px] opacity-60'">
@@ -106,18 +143,26 @@
         <!-- Barra de controle do card -->
         <div class="mb-3 flex items-center justify-between gap-2 border-b border-muted/15 pb-2">
           <div class="flex items-center gap-2">
-            <button
-              type="button"
-              cdkDragHandle
-              [disabled]="hasActiveFilters || isReordering"
-              class="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              [class.cursor-grab]="!hasActiveFilters && !isReordering"
-              [class.active:cursor-grabbing]="!hasActiveFilters && !isReordering"
-              [class.opacity-40]="hasActiveFilters || isReordering"
-              [class.cursor-not-allowed]="hasActiveFilters || isReordering"
-              title="Arrastar para reordenar">
-              <i class="fa-solid fa-grip-vertical text-xs"></i>
-            </button>
+            @if (selectionMode) {
+              <input
+                type="checkbox"
+                [checked]="selectedIds.has(item.id)"
+                (change)="toggleSelectItem(item.id)"
+                class="h-4 w-4 cursor-pointer rounded border-muted/40 text-primary focus:ring-primary" />
+            } @else {
+              <button
+                type="button"
+                cdkDragHandle
+                [disabled]="hasActiveFilters || isReordering"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                [class.cursor-grab]="!hasActiveFilters && !isReordering"
+                [class.active:cursor-grabbing]="!hasActiveFilters && !isReordering"
+                [class.opacity-40]="hasActiveFilters || isReordering"
+                [class.cursor-not-allowed]="hasActiveFilters || isReordering"
+                title="Arrastar para reordenar">
+                <i class="fa-solid fa-grip-vertical text-xs"></i>
+              </button>
+            }
             <span class="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
               #{{ item.sequence }}
             </span>

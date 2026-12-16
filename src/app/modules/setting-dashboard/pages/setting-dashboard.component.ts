@@ -27,6 +27,10 @@ export class SettingDashboardComponent extends MyFinance implements OnInit {
   loading = true;
   isReordering = false;
   duplicatingId: string | null = null;
+  selectionMode = false;
+  selectedIds = new Set<string>();
+  isBulkDeleting = false;
+  isBulkDuplicating = false;
   showFilters = false;
 
   filters = {
@@ -49,6 +53,144 @@ export class SettingDashboardComponent extends MyFinance implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.loadData();
+  }
+
+  get allFilteredSelected(): boolean {
+    return this.filteredDashboards.length > 0 && this.filteredDashboards.every((item) => this.selectedIds.has(item.id));
+  }
+
+  toggleSelectionMode(): void {
+    this.selectionMode = !this.selectionMode;
+    if (!this.selectionMode) {
+      this.selectedIds.clear();
+    }
+    this.cdr.markForCheck();
+  }
+
+  toggleSelectItem(id: string): void {
+    if (this.selectedIds.has(id)) {
+      this.selectedIds.delete(id);
+    } else {
+      this.selectedIds.add(id);
+    }
+    this.cdr.markForCheck();
+  }
+
+  toggleSelectAllFiltered(): void {
+    if (this.allFilteredSelected) {
+      for (const item of this.filteredDashboards) {
+        this.selectedIds.delete(item.id);
+      }
+    } else {
+      for (const item of this.filteredDashboards) {
+        this.selectedIds.add(item.id);
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  async bulkDuplicateConfirm(): Promise<void> {
+    const ids = Array.from(this.selectedIds);
+    if (ids.length === 0 || this.isBulkDuplicating || this.isBulkDeleting) return;
+
+    const result = await Swal.fire({
+      title: `Duplicar ${ids.length} ${ids.length === 1 ? 'configuração' : 'configurações'}?`,
+      text: `Deseja realmente duplicar ${ids.length === 1 ? 'a configuração selecionada' : `as ${ids.length} configurações selecionadas`}?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Duplicar',
+      cancelButtonText: 'Cancelar',
+      customClass: {
+        popup: 'bg-card text-foreground border border-border rounded-xl shadow-2xl',
+        title: 'text-foreground font-semibold',
+        htmlContainer: 'text-muted-foreground',
+        confirmButton: 'bg-primary text-primary-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        cancelButton: 'bg-muted text-muted-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        actions: 'gap-2',
+      },
+      buttonsStyling: false,
+    });
+    if (!result.isConfirmed) return;
+
+    this.isBulkDuplicating = true;
+    this.cdr.markForCheck();
+    try {
+      const selectedItems = this.dashboards
+        .filter((d) => this.selectedIds.has(d.id))
+        .sort((a, b) => (Number(a.sequence) || 0) - (Number(b.sequence) || 0));
+
+      let offset = 0;
+      for (const item of selectedItems) {
+        const { data: detailRes } = await api.get(`/dashboard/${item.id}`);
+        const src = detailRes?.data ?? item;
+        const queryValue = typeof src.query === 'string'
+          ? src.query
+          : JSON.stringify(src.query ?? []);
+        const targetSequence = (Number(src.sequence ?? item.sequence) || this.dashboards.length) + 1 + offset;
+
+        await api.post('/dashboard', {
+          name: `${src.name || 'Dashboard'} (Cópia)`,
+          type: src.type || 'kpi',
+          collection: src.collection || 'operations',
+          query: queryValue,
+          sequence: targetSequence,
+          cardClass: src.cardClass || '',
+          formats: src.formats ?? null,
+        });
+        offset++;
+      }
+
+      const count = selectedItems.length;
+      this.selectedIds.clear();
+      this.selectionMode = false;
+      this.toastSuccess(`${count} ${count === 1 ? 'configuração duplicada' : 'configurações duplicadas'} com sucesso.`);
+      await this.loadData();
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.isBulkDuplicating = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async bulkDeleteConfirm(): Promise<void> {
+    const ids = Array.from(this.selectedIds);
+    if (ids.length === 0 || this.isBulkDeleting || this.isBulkDuplicating) return;
+
+    const result = await Swal.fire({
+      title: `Excluir ${ids.length} ${ids.length === 1 ? 'configuração' : 'configurações'}?`,
+      text: `Deseja realmente excluir ${ids.length === 1 ? 'a configuração selecionada' : `as ${ids.length} configurações selecionadas`}?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Excluir',
+      cancelButtonText: 'Cancelar',
+      customClass: {
+        popup: 'bg-card text-foreground border border-border rounded-xl shadow-2xl',
+        title: 'text-foreground font-semibold',
+        htmlContainer: 'text-muted-foreground',
+        confirmButton: 'bg-rose-600 text-white font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        cancelButton: 'bg-muted text-muted-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        actions: 'gap-2',
+      },
+      buttonsStyling: false,
+    });
+    if (!result.isConfirmed) return;
+
+    this.isBulkDeleting = true;
+    this.cdr.markForCheck();
+    try {
+      await Promise.all(ids.map((id) => api.delete(`/dashboard/${id}`)));
+      const deletedCount = ids.length;
+      this.selectedIds.clear();
+      this.selectionMode = false;
+      this.toastSuccess(`${deletedCount} ${deletedCount === 1 ? 'configuração excluída' : 'configurações excluídas'} com sucesso.`);
+      await this.loadData();
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.isBulkDeleting = false;
+      this.cdr.markForCheck();
+    }
   }
 
   toggleFilters(): void {
