@@ -74,9 +74,9 @@ export class ButtonComponent implements OnInit {
   };
 
   sizeClasses: Record<ButtonProps['size'], string> = {
-    small: 'px-3 py-1 text-xs',
-    medium: 'px-5 py-2 text-sm',
-    large: 'px-7 py-2.5 text-lg',
+    small: 'h-6 px-3 text-xs',
+    medium: 'h-9 px-5 text-sm',
+    large: 'h-12 px-7 text-lg',
   };
 
   shapeClasses: Record<ButtonProps['shape'], string> = {
