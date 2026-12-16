@@ -5,13 +5,22 @@ import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angula
 import { api } from 'src/app/shared/api/api';
 import { MyFinance } from 'src/app/core/utils/my-finance.util';
 import { NgxMaskDirective } from 'ngx-mask';
+import { MoneyPipe } from 'src/app/shared/pipes/money.pipe';
 import Swal from 'sweetalert2';
+
+export interface OperationAllocationItem {
+  categoryId: string;
+  subcategoryId: string;
+  quantity: number;
+  amount: any;
+  description: string;
+}
 
 @Component({
   selector: 'app-operation-modal',
   templateUrl: './operation-modal.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ButtonComponent, FormsModule, ReactiveFormsModule, NgxMaskDirective],
+  imports: [ButtonComponent, FormsModule, ReactiveFormsModule, NgxMaskDirective, MoneyPipe],
 })
 export class OperationModalComponent extends MyFinance implements OnInit {
   constructor(
@@ -23,9 +32,10 @@ export class OperationModalComponent extends MyFinance implements OnInit {
 
   form!: FormGroup;
   operation: any = {};
-  activeTab: 'general' | 'attachments' = 'general';
+  activeTab: 'general' | 'allocations' | 'attachments' = 'general';
   categories: any[] = [];
   banks: any[] = [];
+  allocations: OperationAllocationItem[] = [];
   attachments: any[] = [];
   isLoading = false;
   isUploadingAttachment = false;
@@ -62,6 +72,101 @@ export class OperationModalComponent extends MyFinance implements OnInit {
   isSubcategorySelected(id: string): boolean {
     const ids: string[] = this.form?.value?.subcategoryIds || [];
     return ids.includes(id);
+  }
+
+  getSubcategoriesForCategory(categoryId: string): any[] {
+    if (!categoryId) return [];
+    const parent = this.categories.find((c) => c.id === categoryId);
+    return parent?.subcategories ?? [];
+  }
+
+  private parseMoneyValue(val: any): number {
+    if (val === null || val === undefined || val === '') return 0;
+    if (typeof val === 'number') return isNaN(val) ? 0 : val;
+    const str = String(val).replace(/R\$\s?/g, '').trim();
+    const cleaned = str.includes(',') ? str.replace(/\./g, '').replace(',', '.') : str;
+    const num = Number(cleaned);
+    return isNaN(num) ? 0 : num;
+  }
+
+  get operationValueNumber(): number {
+    return this.parseMoneyValue(this.form?.value?.value);
+  }
+
+  get totalAllocated(): number {
+    return this.allocations.reduce((sum, item) => sum + this.parseMoneyValue(item.amount), 0);
+  }
+
+  get allocationDifference(): number {
+    return Math.round((this.operationValueNumber - this.totalAllocated) * 100) / 100;
+  }
+
+  addAllocationRow(categoryId?: string, subcategoryId: string = ''): void {
+    this.allocations = [
+      ...this.allocations,
+      {
+        categoryId: categoryId ?? (this.form?.value?.categoryId || ''),
+        subcategoryId,
+        quantity: 1,
+        amount: '',
+        description: '',
+      },
+    ];
+    this.cdr.markForCheck();
+  }
+
+  pullFromSelectedSubcategories(): void {
+    const selectedSubIds: string[] = this.form?.value?.subcategoryIds || [];
+    const defaultCatId = this.form?.value?.categoryId || '';
+    if (!selectedSubIds.length) return;
+
+    const existingSubs = new Set(
+      this.allocations.map((a) => a.subcategoryId).filter((id) => !!id),
+    );
+    const added: OperationAllocationItem[] = [];
+    for (const subId of selectedSubIds) {
+      if (!existingSubs.has(subId)) {
+        added.push({
+          categoryId: defaultCatId,
+          subcategoryId: subId,
+          quantity: 1,
+          amount: '',
+          description: '',
+        });
+      }
+    }
+    if (added.length > 0) {
+      this.allocations = [...this.allocations, ...added];
+      this.cdr.markForCheck();
+    }
+  }
+
+  onAllocationCategoryChange(row: OperationAllocationItem): void {
+    row.subcategoryId = '';
+  }
+
+  async removeAllocationRow(index: number): Promise<void> {
+    const result = await Swal.fire({
+      title: 'Remover item do rateio?',
+      text: 'Deseja realmente remover este item do rateio?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Excluir',
+      cancelButtonText: 'Cancelar',
+      customClass: {
+        popup: 'bg-card text-foreground border border-border rounded-xl shadow-2xl',
+        title: 'text-foreground font-semibold',
+        htmlContainer: 'text-muted-foreground',
+        confirmButton: 'bg-primary text-primary-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        cancelButton: 'bg-muted text-muted-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        actions: 'gap-2',
+      },
+      buttonsStyling: false,
+    });
+    if (!result.isConfirmed) return;
+
+    this.allocations = this.allocations.filter((_, i) => i !== index);
+    this.cdr.markForCheck();
   }
 
   toggleSubcategory(id: string): void {
@@ -164,6 +269,15 @@ export class OperationModalComponent extends MyFinance implements OnInit {
         },
         { emitEvent: false }
       );
+      this.allocations = Array.isArray(this.operation.allocations)
+        ? this.operation.allocations.map((a: any) => ({
+            categoryId: a.categoryId || '',
+            subcategoryId: a.subcategoryId || '',
+            quantity: Number(a.quantity) > 0 ? Number(a.quantity) : 1,
+            amount: a.amount ?? '',
+            description: a.description || '',
+          }))
+        : [];
     } catch (error) {
       this.normalizeErr(error);
     } finally {
@@ -342,6 +456,17 @@ export class OperationModalComponent extends MyFinance implements OnInit {
       : [];
     body.subcategoryIds = subIds;
     body.subcategoryId = subIds.length > 0 ? subIds[0] : null;
+    body.allocations = body.type !== 'transfer'
+      ? this.allocations
+          .filter((a) => a.categoryId || a.subcategoryId)
+          .map((a) => ({
+            categoryId: a.categoryId || body.categoryId || '',
+            subcategoryId: a.subcategoryId || null,
+            quantity: Number(a.quantity) > 0 ? Number(a.quantity) : 1,
+            amount: this.parseMoneyValue(a.amount),
+            description: (a.description || '').trim() || null,
+          }))
+      : [];
     if (includeTempParent && this.attachments.length > 0) {
       body.parentId = this.tempParentId;
     }

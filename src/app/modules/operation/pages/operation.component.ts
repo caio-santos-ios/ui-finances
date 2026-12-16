@@ -303,6 +303,7 @@ export class OperationComponent extends MyFinance implements OnInit {
         description: item.description || '',
         repeat: !!item.repeat,
         planned: !!item.planned,
+        allocations: Array.isArray(item.allocations) ? item.allocations : [],
         recurrence: item.repeat ? (item.recurrence || '') : '',
         payeeName: item.payeeName || '',
         payeeDocument: item.payeeDocument || '',

@@ -15,11 +15,11 @@
     </div>
 
     <!-- Abas -->
-    <div class="flex items-end gap-1 border-b border-muted/20">
+    <div class="flex items-end gap-1 overflow-x-auto scrollbar-none border-b border-muted/20">
       <button
         type="button"
         (click)="activeTab = 'general'"
-        class="inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-xs font-semibold transition-colors"
+        class="inline-flex shrink-0 items-center gap-2 rounded-t-lg px-3.5 py-2 text-xs font-semibold transition-colors"
         [class]="activeTab === 'general'
           ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
           : 'text-muted-foreground hover:text-foreground'">
@@ -27,10 +27,28 @@
         <span>Dados Gerais</span>
       </button>
 
+      @if (form.value.type !== 'transfer') {
+        <button
+          type="button"
+          (click)="activeTab = 'allocations'"
+          class="inline-flex shrink-0 items-center gap-2 rounded-t-lg px-3.5 py-2 text-xs font-semibold transition-colors"
+          [class]="activeTab === 'allocations'
+            ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
+            : 'text-muted-foreground hover:text-foreground'">
+          <i class="fa-solid fa-diagram-project text-xs"></i>
+          <span>Rateio</span>
+          @if (allocations.length > 0) {
+            <span class="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-primary/15 px-1.5 text-[10px] font-bold text-primary">
+              {{ allocations.length }}
+            </span>
+          }
+        </button>
+      }
+
       <button
         type="button"
         (click)="activeTab = 'attachments'"
-        class="inline-flex items-center gap-2 rounded-t-lg px-4 py-2 text-xs font-semibold transition-colors"
+        class="inline-flex shrink-0 items-center gap-2 rounded-t-lg px-3.5 py-2 text-xs font-semibold transition-colors"
         [class]="activeTab === 'attachments'
           ? 'border border-b-0 border-muted/20 bg-background text-primary -mb-px'
           : 'text-muted-foreground hover:text-foreground'">
@@ -232,6 +250,141 @@
         </select>
       </div>
       }
+      }
+    </div>
+    } @else if (activeTab === 'allocations') {
+    <div class="space-y-4">
+      <!-- Resumo do Rateio -->
+      <div class="border-muted/20 bg-background grid grid-cols-3 gap-2 rounded-xl border p-3 text-xs">
+        <div>
+          <span class="text-muted-foreground block text-[10px] font-semibold uppercase">Valor Operação</span>
+          <span class="text-foreground font-bold">{{ operationValueNumber | moneyPipe }}</span>
+        </div>
+        <div>
+          <span class="text-muted-foreground block text-[10px] font-semibold uppercase">Total Rateado</span>
+          <span class="text-foreground font-bold">{{ totalAllocated | moneyPipe }}</span>
+        </div>
+        <div>
+          <span class="text-muted-foreground block text-[10px] font-semibold uppercase">Restante</span>
+          <span
+            class="font-bold"
+            [class]="allocationDifference === 0
+              ? 'text-emerald-500'
+              : allocationDifference > 0
+                ? 'text-amber-500'
+                : 'text-rose-500'">
+            {{ allocationDifference | moneyPipe }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Ações do Rateio -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        @if ((form.value.subcategoryIds || []).length > 0) {
+          <button
+            type="button"
+            (click)="pullFromSelectedSubcategories()"
+            class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors">
+            <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
+            <span>Puxar das subcategorias</span>
+          </button>
+        } @else {
+          <span></span>
+        }
+
+        <button
+          type="button"
+          (click)="addAllocationRow()"
+          class="border-muted/30 bg-background text-foreground hover:border-primary/50 hover:text-primary inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors">
+          <i class="fa-solid fa-plus text-[11px]"></i>
+          <span>Adicionar item</span>
+        </button>
+      </div>
+
+      @if (allocations.length > 0) {
+        <div class="space-y-3">
+          @for (row of allocations; track $index) {
+            <div class="border-muted/20 bg-background rounded-xl border p-3 space-y-2.5">
+              <div class="grid grid-cols-12 gap-2.5">
+                <div class="col-span-12 sm:col-span-6">
+                  <label class="text-foreground mb-1 block text-[11px] font-semibold">Categoria</label>
+                  <select
+                    [(ngModel)]="row.categoryId"
+                    [ngModelOptions]="{ standalone: true }"
+                    (change)="onAllocationCategoryChange(row)"
+                    class="border-muted/20 bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none transition">
+                    <option value="">Selecione</option>
+                    @for (cat of categories; track cat.id) {
+                      <option [value]="cat.id">{{ cat.name }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="col-span-12 sm:col-span-6">
+                  <label class="text-foreground mb-1 block text-[11px] font-semibold">Subcategoria</label>
+                  <select
+                    [(ngModel)]="row.subcategoryId"
+                    [ngModelOptions]="{ standalone: true }"
+                    class="border-muted/20 bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none transition">
+                    <option value="">Opcional</option>
+                    @for (sub of getSubcategoriesForCategory(row.categoryId); track sub.id) {
+                      <option [value]="sub.id">{{ sub.name }}</option>
+                    }
+                  </select>
+                </div>
+
+                <div class="col-span-5 sm:col-span-3">
+                  <label class="text-foreground mb-1 block text-[11px] font-semibold">Qtd</label>
+                  <input
+                    type="number"
+                    min="0.01"
+                    step="1"
+                    [(ngModel)]="row.quantity"
+                    [ngModelOptions]="{ standalone: true }"
+                    class="border-muted/20 bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none transition" />
+                </div>
+
+                <div class="col-span-7 sm:col-span-4">
+                  <label class="text-foreground mb-1 block text-[11px] font-semibold">Valor (R$)</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="row.amount"
+                    [ngModelOptions]="{ standalone: true }"
+                    mask="separator.2"
+                    thousandSeparator="."
+                    decimalMarker=","
+                    prefix="R$ "
+                    placeholder="R$ 0,00"
+                    class="border-muted/20 bg-card text-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none transition" />
+                </div>
+
+                <div class="col-span-10 sm:col-span-4">
+                  <label class="text-foreground mb-1 block text-[11px] font-semibold">Descrição</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="row.description"
+                    [ngModelOptions]="{ standalone: true }"
+                    placeholder="Ex: Nestogeno 800g"
+                    class="border-muted/20 bg-card text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-2.5 py-1.5 text-xs outline-none transition" />
+                </div>
+
+                <div class="col-span-2 sm:col-span-1 flex items-end justify-end">
+                  <button
+                    type="button"
+                    (click)="removeAllocationRow($index)"
+                    title="Remover item"
+                    class="text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500 inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors">
+                    <i class="fa-solid fa-trash text-xs"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="border-muted/20 bg-background rounded-xl border border-dashed py-8 px-4 text-center text-xs text-muted-foreground">
+          Nenhum item de rateio adicionado. Clique em <strong>Adicionar item</strong> ou <strong>Puxar das subcategorias</strong> para detalhar quantidades e valores por categoria/subcategoria.
+        </div>
       }
     </div>
     } @else {
