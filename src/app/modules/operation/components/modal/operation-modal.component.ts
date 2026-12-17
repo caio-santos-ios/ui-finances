@@ -159,38 +159,51 @@ export class OperationModalComponent extends MyFinance implements OnInit {
   }
 
   private async applyImportedNfce(result: NfceImportResultDto): Promise<void> {
-    if (this.form.value.type !== 'expense') {
-      this.form.patchValue({ type: 'expense', categoryId: '', subcategoryIds: [] }, { emitEvent: false });
+    const wasExpense = this.form.value.type === 'expense';
+    const now = new Date();
+    const currentDate = now.toISOString().split('T')[0];
+    const currentTime = now.toTimeString().slice(0, 5);
+
+    let createdAt = currentDate;
+    let time = currentTime;
+    if (result.issuedAt) {
+      const [datePart, timeFull] = String(result.issuedAt).split('T');
+      if (datePart) createdAt = datePart;
+      if (timeFull) time = timeFull.slice(0, 5);
+    }
+
+    this.form.patchValue(
+      {
+        type: 'expense',
+        categoryId: '',
+        subcategoryIds: [],
+        bankId: '',
+        destinationBankId: '',
+        value: result.totalValue > 0 ? result.totalValue.toFixed(2).replace('.', ',') : '',
+        createdAt,
+        time,
+        description: result.issuerName || '',
+        repeat: false,
+        planned: false,
+        recurrence: '',
+        payeeName: '',
+        payeeDocument: '',
+      },
+      { emitEvent: false }
+    );
+
+    if (!wasExpense) {
       await this.getCategories();
     }
 
-    const patch: Record<string, any> = {};
-    if (result.totalValue > 0) {
-      patch['value'] = result.totalValue.toFixed(2).replace('.', ',');
-    }
-    if (!this.form.value.description?.trim() && result.issuerName) {
-      patch['description'] = result.issuerName;
-    }
-    if (result.issuedAt) {
-      const [datePart, timeFull] = String(result.issuedAt).split('T');
-      if (datePart) patch['createdAt'] = datePart;
-      if (timeFull) patch['time'] = timeFull.slice(0, 5);
-    }
-
-    if (Object.keys(patch).length > 0) {
-      this.form.patchValue(patch, { emitEvent: false });
-    }
-
-    const defaultCategoryId = this.form.value.categoryId || '';
-    const importedAllocations: OperationAllocationItem[] = (result.items || []).map((item) => ({
-      categoryId: defaultCategoryId,
+    this.allocations = (result.items || []).map((item) => ({
+      categoryId: '',
       subcategoryId: '',
       quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1,
       amount: Number(item.totalPrice || 0).toFixed(2).replace('.', ','),
       description: item.description || '',
     }));
 
-    this.allocations = [...this.allocations, ...importedAllocations];
     this.activeTab = 'allocations';
     this.cdr.markForCheck();
   }
