@@ -57,7 +57,14 @@ export class ImportNfceModalComponent extends MyFinance implements OnDestroy {
       this.scanner = new Html5Qrcode(this.readerElementId);
       await this.scanner.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 240, height: 240 } },
+        {
+          fps: 10,
+          qrbox: (viewfinderWidth, viewfinderHeight) => {
+            const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+            const size = Math.max(160, Math.floor(minEdge * 0.72));
+            return { width: size, height: size };
+          },
+        },
         async (decodedText) => {
           this.qrCodeOrUrl = decodedText;
           await this.stopCamera();

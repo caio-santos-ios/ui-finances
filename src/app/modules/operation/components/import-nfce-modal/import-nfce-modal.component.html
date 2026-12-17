@@ -1,43 +1,43 @@
-<div class="border-muted/20 bg-card flex w-[480px] max-w-[95vw] max-h-[90vh] flex-col overflow-hidden rounded-xl border shadow-xl">
+<div class="border-muted/20 bg-card flex w-[95vw] sm:w-[480px] max-w-[95vw] max-h-[92dvh] flex-col overflow-hidden rounded-xl border shadow-xl">
   <!-- Header -->
-  <div class="shrink-0 flex items-center justify-between border-b border-muted/15 px-6 py-4">
-    <div class="flex items-center gap-2.5">
-      <i class="fa-solid fa-qrcode text-primary text-base"></i>
-      <h2 class="text-foreground text-base font-semibold">Importar NF</h2>
-      <span class="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">
+  <div class="shrink-0 flex items-center justify-between gap-2 border-b border-muted/15 px-4 py-3.5 sm:px-6 sm:py-4">
+    <div class="flex min-w-0 items-center gap-2">
+      <i class="fa-solid fa-qrcode text-primary text-base shrink-0"></i>
+      <h2 class="text-foreground truncate text-base font-semibold">Importar NF</h2>
+      <span class="shrink-0 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">
         Bahia (BA)
       </span>
     </div>
     <button
       type="button"
       (click)="close()"
-      class="text-muted-foreground hover:bg-muted hover:text-foreground flex h-8 w-8 items-center justify-center rounded-lg transition-colors">
+      class="text-muted-foreground hover:bg-muted hover:text-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors">
       <i class="fa-solid fa-xmark"></i>
     </button>
   </div>
 
   <!-- Body -->
-  <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+  <div class="flex-1 min-h-0 overflow-y-auto px-4 py-4 sm:px-6 space-y-4 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
     <!-- Leitor de QR Code (Câmera / Imagem) -->
-    <div class="border-muted/20 bg-background rounded-xl border p-3.5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="border-muted/20 bg-background rounded-xl border p-3 sm:p-3.5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <div>
           <p class="text-foreground text-xs font-semibold">Leitor de QR Code</p>
           <p class="text-muted-foreground text-[11px]">Aponte a câmera para o QR Code da NFC-e ou selecione uma foto</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             (click)="toggleCamera()"
             [disabled]="isLoading"
-            class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50">
+            class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 sm:py-1.5 text-xs font-semibold transition-colors disabled:opacity-50">
             <i class="fa-solid" [class]="isScanningCamera ? 'fa-stop' : 'fa-camera'"></i>
-            <span>{{ isScanningCamera ? 'Parar câmera' : 'Ler com câmera' }}</span>
+            <span>{{ isScanningCamera ? 'Parar' : 'Câmera' }}</span>
           </button>
 
           <label
             for="nfceQrImageInput"
-            class="border-muted/30 bg-card text-foreground hover:border-primary/50 hover:text-primary inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+            class="border-muted/30 bg-card text-foreground hover:border-primary/50 hover:text-primary inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-3 py-2 sm:py-1.5 text-xs font-semibold transition-colors"
             [class.opacity-50]="isLoading"
             [class.pointer-events-none]="isLoading">
             <i class="fa-solid fa-image"></i>
@@ -55,7 +55,7 @@
       <div
         id="nfce-qr-reader"
         [class.hidden]="!isScanningCamera"
-        class="w-full overflow-hidden rounded-lg border border-muted/20 bg-black/40"></div>
+        class="w-full max-w-[320px] mx-auto overflow-hidden rounded-lg border border-muted/20 bg-black/40"></div>
     </div>
 
     <!-- Entrada manual URL ou Chave -->
@@ -75,25 +75,27 @@
     @if (errorMessage) {
       <div class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-400 flex items-start gap-2">
         <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
-        <span>{{ errorMessage }}</span>
+        <span class="break-words">{{ errorMessage }}</span>
       </div>
     }
   </div>
 
   <!-- Footer -->
-  <div class="shrink-0 border-t border-muted/15 px-6 py-4 flex justify-end gap-2">
-    <app-button (buttonClick)="close()" impact="bold" tone="light" shape="rounded" size="medium">
+  <div class="shrink-0 border-t border-muted/15 px-4 py-3.5 sm:px-6 sm:py-4 grid grid-cols-2 sm:flex sm:justify-end gap-2">
+    <app-button (buttonClick)="close()" [full]="true" impact="bold" tone="light" shape="rounded" size="medium" class="sm:w-auto">
       <i class="fa-solid fa-xmark mr-1.5"></i> Cancelar
     </app-button>
 
     <app-button
       (buttonClick)="importNfce()"
+      [full]="true"
       [isLoading]="isLoading"
       [disabled]="!qrCodeOrUrl.trim()"
       impact="bold"
       tone="primary"
       shape="rounded"
-      size="medium">
+      size="medium"
+      class="sm:w-auto">
       <i class="fa-solid fa-download mr-1.5"></i> Importar NF
     </app-button>
   </div>
