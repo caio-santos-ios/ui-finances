@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component, Inject, OnInit } from '@angular/core';
 import { ButtonComponent } from 'src/app/shared/components/button/button.component';
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { api } from 'src/app/shared/api/api';
 import { MyFinance } from 'src/app/core/utils/my-finance.util';
 import { NgxMaskDirective } from 'ngx-mask';
 import { MoneyPipe } from 'src/app/shared/pipes/money.pipe';
 import Swal from 'sweetalert2';
+import {
+  ImportNfceModalComponent,
+  NfceImportResultDto,
+} from '../import-nfce-modal/import-nfce-modal.component';
 
 export interface OperationAllocationItem {
   categoryId: string;
@@ -25,6 +29,7 @@ export interface OperationAllocationItem {
 export class OperationModalComponent extends MyFinance implements OnInit {
   constructor(
     private dialog: DialogRef,
+    private dialogService: Dialog,
     @Inject(DIALOG_DATA) public dialogData: { id: string },
   ) {
     super();
@@ -143,6 +148,51 @@ export class OperationModalComponent extends MyFinance implements OnInit {
 
   onAllocationCategoryChange(row: OperationAllocationItem): void {
     row.subcategoryId = '';
+  }
+
+  openImportNfceModal(): void {
+    const ref = this.dialogService.open<NfceImportResultDto | null>(ImportNfceModalComponent);
+    ref.closed.subscribe(async (result) => {
+      if (!result) return;
+      await this.applyImportedNfce(result);
+    });
+  }
+
+  private async applyImportedNfce(result: NfceImportResultDto): Promise<void> {
+    if (this.form.value.type !== 'expense') {
+      this.form.patchValue({ type: 'expense', categoryId: '', subcategoryIds: [] }, { emitEvent: false });
+      await this.getCategories();
+    }
+
+    const patch: Record<string, any> = {};
+    if (result.totalValue > 0) {
+      patch['value'] = result.totalValue.toFixed(2).replace('.', ',');
+    }
+    if (!this.form.value.description?.trim() && result.issuerName) {
+      patch['description'] = result.issuerName;
+    }
+    if (result.issuedAt) {
+      const [datePart, timeFull] = String(result.issuedAt).split('T');
+      if (datePart) patch['createdAt'] = datePart;
+      if (timeFull) patch['time'] = timeFull.slice(0, 5);
+    }
+
+    if (Object.keys(patch).length > 0) {
+      this.form.patchValue(patch, { emitEvent: false });
+    }
+
+    const defaultCategoryId = this.form.value.categoryId || '';
+    const importedAllocations: OperationAllocationItem[] = (result.items || []).map((item) => ({
+      categoryId: defaultCategoryId,
+      subcategoryId: '',
+      quantity: Number(item.quantity) > 0 ? Number(item.quantity) : 1,
+      amount: Number(item.totalPrice || 0).toFixed(2).replace('.', ','),
+      description: item.description || '',
+    }));
+
+    this.allocations = [...this.allocations, ...importedAllocations];
+    this.activeTab = 'allocations';
+    this.cdr.markForCheck();
   }
 
   async removeAllocationRow(index: number): Promise<void> {

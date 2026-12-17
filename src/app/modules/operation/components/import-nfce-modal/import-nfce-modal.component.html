@@ -1,0 +1,100 @@
+<div class="border-muted/20 bg-card flex w-[480px] max-w-[95vw] max-h-[90vh] flex-col overflow-hidden rounded-xl border shadow-xl">
+  <!-- Header -->
+  <div class="shrink-0 flex items-center justify-between border-b border-muted/15 px-6 py-4">
+    <div class="flex items-center gap-2.5">
+      <i class="fa-solid fa-qrcode text-primary text-base"></i>
+      <h2 class="text-foreground text-base font-semibold">Importar NF</h2>
+      <span class="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">
+        Bahia (BA)
+      </span>
+    </div>
+    <button
+      type="button"
+      (click)="close()"
+      class="text-muted-foreground hover:bg-muted hover:text-foreground flex h-8 w-8 items-center justify-center rounded-lg transition-colors">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- Body -->
+  <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+    <!-- Leitor de QR Code (Câmera / Imagem) -->
+    <div class="border-muted/20 bg-background rounded-xl border p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p class="text-foreground text-xs font-semibold">Leitor de QR Code</p>
+          <p class="text-muted-foreground text-[11px]">Aponte a câmera para o QR Code da NFC-e ou selecione uma foto</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="toggleCamera()"
+            [disabled]="isLoading"
+            class="border-primary/30 bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50">
+            <i class="fa-solid" [class]="isScanningCamera ? 'fa-stop' : 'fa-camera'"></i>
+            <span>{{ isScanningCamera ? 'Parar câmera' : 'Ler com câmera' }}</span>
+          </button>
+
+          <label
+            for="nfceQrImageInput"
+            class="border-muted/30 bg-card text-foreground hover:border-primary/50 hover:text-primary inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+            [class.opacity-50]="isLoading"
+            [class.pointer-events-none]="isLoading">
+            <i class="fa-solid fa-image"></i>
+            <span>Imagem</span>
+            <input
+              id="nfceQrImageInput"
+              type="file"
+              accept="image/*"
+              (change)="onQrImageSelected($event)"
+              class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div
+        id="nfce-qr-reader"
+        [class.hidden]="!isScanningCamera"
+        class="w-full overflow-hidden rounded-lg border border-muted/20 bg-black/40"></div>
+    </div>
+
+    <!-- Entrada manual URL ou Chave -->
+    <div class="space-y-2">
+      <label for="nfceQrInput" class="text-foreground block text-xs font-semibold">
+        URL do QR Code ou Chave de Acesso (44 dígitos)
+      </label>
+      <textarea
+        id="nfceQrInput"
+        [(ngModel)]="qrCodeOrUrl"
+        rows="3"
+        [disabled]="isLoading"
+        placeholder="Cole aqui a URL do QR Code da SEFAZ-BA ou os 44 dígitos da chave de acesso..."
+        class="border-muted/20 bg-background text-foreground placeholder:text-muted-foreground focus:border-primary focus:ring-primary w-full rounded-lg border px-3 py-2 text-xs outline-none transition"></textarea>
+    </div>
+
+    @if (errorMessage) {
+      <div class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-400 flex items-start gap-2">
+        <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+        <span>{{ errorMessage }}</span>
+      </div>
+    }
+  </div>
+
+  <!-- Footer -->
+  <div class="shrink-0 border-t border-muted/15 px-6 py-4 flex justify-end gap-2">
+    <app-button (buttonClick)="close()" impact="bold" tone="light" shape="rounded" size="medium">
+      <i class="fa-solid fa-xmark mr-1.5"></i> Cancelar
+    </app-button>
+
+    <app-button
+      (buttonClick)="importNfce()"
+      [isLoading]="isLoading"
+      [disabled]="!qrCodeOrUrl.trim()"
+      impact="bold"
+      tone="primary"
+      shape="rounded"
+      size="medium">
+      <i class="fa-solid fa-download mr-1.5"></i> Importar NF
+    </app-button>
+  </div>
+</div>
