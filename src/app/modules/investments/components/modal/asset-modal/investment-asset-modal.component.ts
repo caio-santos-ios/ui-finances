@@ -81,12 +81,12 @@ export class InvestmentAssetModalComponent extends MyFinance implements OnInit {
       if (this.isEdit) {
         await api.put(`/investments/investment-assets/${this.dialogData.asset.id}`, payload);
         this.toastSuccess('Ativo atualizado com sucesso!');
+        this.dialogRef.close(true);
       } else {
-        await api.post('/investments/investment-assets', payload);
+        const { data } = await api.post('/investments/investment-assets', payload);
         this.toastSuccess('Ativo cadastrado com sucesso!');
+        this.dialogRef.close(data?.data || true);
       }
-
-      this.dialogRef.close(true);
     } catch (error) {
       this.normalizeErr(error);
     } finally {

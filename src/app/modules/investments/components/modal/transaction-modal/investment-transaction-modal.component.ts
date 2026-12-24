@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { NgxMaskDirective, provideNgxMask } from 'ngx-mask';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
@@ -21,6 +21,7 @@ import {
   InvestmentService,
   MarketAssetSearchResult,
 } from '../../../services/investment.service';
+import { InvestmentAssetModalComponent } from '../asset-modal/investment-asset-modal.component';
 
 export interface SelectedAssetModel {
   id?: string;
@@ -59,6 +60,7 @@ export class InvestmentTransactionModalComponent extends MyFinance implements On
 
   constructor(
     private dialogRef: DialogRef,
+    private dialogService: Dialog,
     private investmentService: InvestmentService,
     @Inject(DIALOG_DATA) public dialogData: { transaction?: any; defaultAssetId?: string; defaultBrokerId?: string }
   ) {
@@ -253,6 +255,30 @@ export class InvestmentTransactionModalComponent extends MyFinance implements On
       this.isSearching = false;
       this.cdr.markForCheck();
     }
+  }
+
+  openNewAssetModal(): void {
+    this.showDropdown = false;
+    const ref = this.dialogService.open<any>(InvestmentAssetModalComponent, { data: {} });
+    ref.closed.subscribe(async (created) => {
+      if (!created) return;
+      this.assets = await this.investmentService.getAssets();
+      const createdAsset =
+        typeof created === 'object' && created?.id
+          ? created
+          : this.assets[this.assets.length - 1];
+      if (createdAsset) {
+        this.selectAsset({
+          id: createdAsset.id,
+          symbol: createdAsset.ticker || createdAsset.name,
+          name: createdAsset.name,
+          type: createdAsset.type || 'FIXED_INCOME',
+          close: createdAsset.manualPrice || null,
+          alreadyRegistered: true,
+        });
+      }
+      this.cdr.markForCheck();
+    });
   }
 
   selectAsset(item: MarketAssetSearchResult & { id?: string }) {

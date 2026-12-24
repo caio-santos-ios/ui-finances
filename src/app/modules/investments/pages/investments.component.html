@@ -13,7 +13,12 @@
   <app-button (buttonClick)="openB3ImportModal()" impact="bold" tone="light" shape="rounded" size="medium">
     <i class="fa-solid fa-file-import mr-1.5 text-emerald-500"></i> Importar B3
   </app-button>
-  <app-button (buttonClick)="openTransactionModal()" impact="bold" tone="primary" shape="rounded" size="medium">
+  @if (activeTab === 'assets') {
+    <app-button (buttonClick)="openAssetModal()" impact="bold" tone="primary" shape="rounded" size="medium">
+      <i class="fa-solid fa-plus mr-1.5"></i> Novo Ativo
+    </app-button>
+  }
+  <app-button (buttonClick)="openTransactionModal()" impact="bold" [tone]="activeTab === 'assets' ? 'light' : 'primary'" shape="rounded" size="medium">
     <i class="fa-solid fa-plus mr-1.5"></i> Nova Movimentação
   </app-button>
 </app-breadcrumb>
