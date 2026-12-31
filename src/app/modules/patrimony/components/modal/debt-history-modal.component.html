@@ -88,6 +88,91 @@
             </label>
           </div>
         }
+
+        <div class="sm:col-span-2 space-y-2">
+          <label class="text-foreground block text-xs font-semibold">
+            <i class="fa-solid fa-paperclip mr-1 text-primary"></i> Anexos / Comprovantes
+          </label>
+          <label
+            for="debtPaymentAttachments"
+            class="border-muted/30 bg-card/50 hover:border-primary/60 flex cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-dashed px-3 py-3 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            [class.opacity-50]="isUploadingAttachment"
+            [class.pointer-events-none]="isUploadingAttachment">
+            <input
+              id="debtPaymentAttachments"
+              type="file"
+              multiple
+              accept="image/*,.pdf,.xlsx,.xls,.csv,.ods"
+              (change)="onFilesSelected($event)"
+              class="hidden" />
+            @if (isUploadingAttachment) {
+              <i class="fa-solid fa-spinner fa-spin text-sm text-primary"></i>
+              <span>Enviando arquivo(s)...</span>
+            } @else {
+              <i class="fa-solid fa-cloud-arrow-up text-sm text-primary"></i>
+              <span>Clique para anexar comprovantes (Fotos, PDF ou Planilhas &bull; máx. 15 MB)</span>
+            }
+          </label>
+
+          @if (attachments.length > 0) {
+            <div class="space-y-1.5 max-h-[150px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+              @for (att of attachments; track att.id) {
+                <div class="border-muted/20 bg-card flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5">
+                  <a
+                    [href]="att.uri"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex min-w-0 flex-1 items-center gap-2.5 hover:opacity-80 transition-opacity">
+                    @if (isImageAttachment(att)) {
+                      <img
+                        [src]="att.uri"
+                        [alt]="getAttachmentName(att)"
+                        (error)="onImageError(att.id)"
+                        class="h-8 w-8 shrink-0 rounded object-cover border border-muted/20" />
+                    } @else if (isPdfAttachment(att)) {
+                      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-rose-500/10 text-rose-500">
+                        <i class="fa-solid fa-file-pdf text-sm"></i>
+                      </div>
+                    } @else if (isHeicOrFallbackImage(att)) {
+                      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-blue-500/10 text-blue-400">
+                        <i class="fa-solid fa-file-image text-sm"></i>
+                      </div>
+                    } @else {
+                      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-emerald-500/10 text-emerald-500">
+                        <i class="fa-solid fa-file-excel text-sm"></i>
+                      </div>
+                    }
+                    <div class="min-w-0 flex-1">
+                      <p class="text-foreground truncate text-xs font-semibold" [title]="getAttachmentName(att)">{{ getAttachmentName(att) }}</p>
+                      @if (att.size) {
+                        <p class="text-muted-foreground text-[10px]">{{ formatFileSize(att.size) }}</p>
+                      }
+                    </div>
+                  </a>
+
+                  <div class="flex shrink-0 items-center gap-1">
+                    <a
+                      [href]="att.uri"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                      title="Abrir / Baixar anexo">
+                      <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                    </a>
+                    <button
+                      type="button"
+                      (click)="deleteAttachment(att)"
+                      [disabled]="deletingAttachmentId === att.id"
+                      class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-rose-500 transition-colors disabled:opacity-40"
+                      title="Remover anexo">
+                      <i class="fa-solid {{ deletingAttachmentId === att.id ? 'fa-spinner fa-spin' : 'fa-trash' }} text-xs"></i>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
       </div>
 
       <div class="mt-4 flex justify-end gap-2">
@@ -155,6 +240,21 @@
               </div>
               @if (item.note) {
                 <p class="text-muted-foreground mt-1 text-xs italic">{{ item.note }}</p>
+              }
+              @if (attachmentsByPaymentId[item.id]?.length) {
+                <div class="mt-2 flex flex-wrap gap-1.5">
+                  @for (att of attachmentsByPaymentId[item.id]; track att.id) {
+                    <a
+                      [href]="att.uri"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="border-muted/20 bg-background hover:border-primary/50 hover:text-primary inline-flex max-w-[220px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors"
+                      [title]="getAttachmentName(att)">
+                      <i class="fa-solid {{ isPdfAttachment(att) ? 'fa-file-pdf text-rose-500' : (isImageAttachment(att) || isHeicOrFallbackImage(att) ? 'fa-file-image text-blue-400' : 'fa-file-excel text-emerald-500') }} text-[11px] shrink-0"></i>
+                      <span class="truncate">{{ getAttachmentName(att) }}</span>
+                    </a>
+                  }
+                </div>
               }
             </div>
           }

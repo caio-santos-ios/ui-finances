@@ -30,6 +30,20 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
   isSaving = false;
   showAddForm = false;
   editingId: string | null = null;
+  attachments: any[] = [];
+  attachmentsByPaymentId: Record<string, any[]> = {};
+  isUploadingAttachment = false;
+  deletingAttachmentId: string | null = null;
+  failedImageIds = new Set<string>();
+  tempParentId = this.generateTempParentId();
+
+  private generateTempParentId(): string {
+    return `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  get activeParentId(): string {
+    return this.editingId || this.tempParentId;
+  }
 
   get debt() {
     return this.dialogData?.debt ?? {};
@@ -102,8 +116,12 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
   async loadPayments() {
     try {
       this.isLoading = true;
-      const { data } = await api.get(`/debts/${this.debt.id}/payments`);
-      const rawList = data?.data ?? (Array.isArray(data) ? data : []);
+      const [paymentsRes, attachmentsRes] = await Promise.all([
+        api.get(`/debts/${this.debt.id}/payments`),
+        api.get('/attachments/select?deleted=false&parent=debt-payments').catch(() => ({ data: { data: [] } })),
+      ]);
+
+      const rawList = paymentsRes.data?.data ?? (Array.isArray(paymentsRes.data) ? paymentsRes.data : []);
       this.payments = rawList.map((p: any) => ({
         ...p,
         paymentDate: p.paymentDate || p.date,
@@ -112,6 +130,15 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
       if (this.payments.length > 0) {
         this.debt.remainingAmount = this.payments[0].newRemainingAmount ?? this.payments[0].remainingAmountAfter;
       }
+
+      const allAttachments = attachmentsRes?.data?.data ?? [];
+      const grouped: Record<string, any[]> = {};
+      for (const att of allAttachments) {
+        if (!att?.parentId) continue;
+        if (!grouped[att.parentId]) grouped[att.parentId] = [];
+        grouped[att.parentId].push(att);
+      }
+      this.attachmentsByPaymentId = grouped;
     } catch (error) {
       this.normalizeErr(error);
     } finally {
@@ -129,6 +156,8 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
       this.cancelForm();
     } else {
       this.editingId = null;
+      this.tempParentId = this.generateTempParentId();
+      this.attachments = [];
       const defaultAmount = this.debt.installmentAmount > 0
         ? this.debt.installmentAmount
         : this.debt.remainingAmount;
@@ -151,6 +180,7 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
   editPayment(item: any) {
     this.editingId = item.id;
     this.showAddForm = true;
+    this.attachments = [...(this.attachmentsByPaymentId[item.id] ?? [])];
     const formattedDate = item.date ? item.date.split('T')[0] : new Date().toISOString().split('T')[0];
     this.form.patchValue({
       type: item.type,
@@ -172,6 +202,8 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
     }
     this.editingId = null;
     this.showAddForm = false;
+    this.attachments = [];
+    this.tempParentId = this.generateTempParentId();
     const defaultAmount = this.debt.installmentAmount > 0
       ? this.debt.installmentAmount
       : this.debt.remainingAmount;
@@ -206,7 +238,7 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
       const raw = this.form.value;
       const amount = this.parseMoney(raw.amount);
       const interest = this.parseMoney(raw.interest);
-      const payload = {
+      const payload: any = {
         type: raw.type,
         amount,
         interest,
@@ -216,6 +248,9 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
         paymentDate: this.parseDate(raw.paymentDate),
         note: raw.note || (raw.type === 'amortization' ? 'Amortização avulsa' : `Pagamento de parcela`),
       };
+      if (!this.editingId && this.attachments.length > 0) {
+        payload.parentId = this.tempParentId;
+      }
 
       if (this.editingId) {
         const { data } = await api.put(`/debts/${this.debt.id}/payments/${this.editingId}`, payload);
@@ -265,5 +300,135 @@ export class DebtHistoryModalComponent extends MyFinance implements OnInit {
     } finally {
       this.cdr.markForCheck();
     }
+  }
+
+  async onFilesSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (files.length === 0 || this.isUploadingAttachment) return;
+
+    this.isUploadingAttachment = true;
+    this.cdr.markForCheck();
+    let uploadedCount = 0;
+
+    try {
+      for (const file of files) {
+        if (file.size > 15 * 1024 * 1024) {
+          this.toastWarning(`"${file.name}" excede o limite máximo de 15 MB.`);
+          continue;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('parent', 'debt-payments');
+        formData.append('parentId', this.activeParentId);
+
+        const { data } = await api.post('/attachments', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+          timeout: 60000,
+        });
+
+        if (data?.data) {
+          this.attachments = [data.data, ...this.attachments];
+          if (this.editingId) {
+            this.attachmentsByPaymentId[this.editingId] = [...this.attachments];
+          }
+          uploadedCount++;
+        }
+      }
+
+      if (uploadedCount > 0) {
+        this.toastSuccess(uploadedCount === 1 ? 'Anexo enviado com sucesso.' : `${uploadedCount} anexos enviados com sucesso.`);
+      }
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.isUploadingAttachment = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async deleteAttachment(att: any) {
+    if (!att?.id || this.deletingAttachmentId) return;
+
+    const result = await Swal.fire({
+      title: 'Excluir anexo?',
+      text: `Deseja realmente excluir o anexo "${this.getAttachmentName(att)}"?`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Excluir',
+      cancelButtonText: 'Cancelar',
+      customClass: {
+        popup: 'bg-card text-foreground border border-border rounded-xl shadow-2xl',
+        title: 'text-foreground font-semibold',
+        htmlContainer: 'text-muted-foreground',
+        confirmButton: 'bg-primary text-primary-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        cancelButton: 'bg-muted text-muted-foreground font-semibold px-4 py-2 rounded-lg transition-opacity hover:opacity-90',
+        actions: 'gap-2',
+      },
+      buttonsStyling: false,
+    });
+    if (!result.isConfirmed) return;
+
+    this.deletingAttachmentId = att.id;
+    this.cdr.markForCheck();
+    try {
+      await api.delete(`/attachments/${att.id}`);
+      this.attachments = this.attachments.filter((a) => a.id !== att.id);
+      if (att.parentId && this.attachmentsByPaymentId[att.parentId]) {
+        this.attachmentsByPaymentId[att.parentId] = this.attachmentsByPaymentId[att.parentId].filter((a) => a.id !== att.id);
+      }
+      this.toastSuccess('Anexo removido.');
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.deletingAttachmentId = null;
+      this.cdr.markForCheck();
+    }
+  }
+
+  isImageAttachment(att: any): boolean {
+    if (att?.id && this.failedImageIds.has(att.id)) return false;
+    const target = String(att?.uri || att?.fileName || '').toLowerCase();
+    if (/\.(heic|heif)(\?|$)/.test(target)) return false;
+    const ct = String(att?.contentType || '').toLowerCase();
+    if (ct.startsWith('image/') && !ct.includes('heic') && !ct.includes('heif')) return true;
+    return /\.(jpg|jpeg|png|webp|gif|bmp)(\?|$)/.test(target);
+  }
+
+  isHeicOrFallbackImage(att: any): boolean {
+    if (att?.id && this.failedImageIds.has(att.id)) return true;
+    const ct = String(att?.contentType || '').toLowerCase();
+    const target = String(att?.fileName || att?.uri || '').toLowerCase();
+    return ct.startsWith('image/') || /\.(heic|heif|jpg|jpeg|png|webp|gif|bmp)(\?|$)/.test(target);
+  }
+
+  onImageError(id: string): void {
+    if (id) {
+      this.failedImageIds.add(id);
+      this.cdr.markForCheck();
+    }
+  }
+
+  isPdfAttachment(att: any): boolean {
+    const ct = String(att?.contentType || '').toLowerCase();
+    if (ct === 'application/pdf') return true;
+    const target = String(att?.fileName || att?.uri || '').toLowerCase();
+    return /\.pdf(\?|$)/.test(target);
+  }
+
+  getAttachmentName(att: any): string {
+    if (att?.fileName) return att.fileName;
+    const uri = String(att?.uri || '');
+    const parts = uri.split('/');
+    return decodeURIComponent(parts[parts.length - 1] || 'Anexo');
+  }
+
+  formatFileSize(bytes: number): string {
+    if (!bytes || bytes <= 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   }
 }
