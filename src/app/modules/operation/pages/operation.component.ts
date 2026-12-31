@@ -44,6 +44,7 @@ export class OperationComponent extends MyFinance implements OnInit {
   selectionMode = false;
   selectedIds = new Set<string>();
   isBulkDeleting = false;
+  isExportingExcel = false;
 
   get allOnPageSelected(): boolean {
     const items = this.pagination.data || [];
@@ -192,29 +193,65 @@ export class OperationComponent extends MyFinance implements OnInit {
     await this.loadData(1);
   }
 
+  private buildFilterParams(): URLSearchParams {
+    const params = new URLSearchParams({
+      deleted: 'false',
+    });
+
+    if (this.filters.description.trim()) params.append('regex$description', this.filters.description.trim());
+    if (this.filters.categoryId) params.append('categoryId', this.filters.categoryId);
+    if (this.filters.subcategoryIds.length > 0) {
+      params.append('subcategoryIds', this.filters.subcategoryIds.join(','));
+    }
+    if (this.filters.bankId) params.append('bankId', this.filters.bankId);
+    if (this.filters.type) params.append('type', this.filters.type);
+    if (this.filters.startDate) params.append('gte$createdAt', this.filters.startDate);
+    if (this.filters.endDate) params.append('lte$createdAt', this.filters.endDate);
+    if (this.sortColumn && this.sortDirection) {
+      params.append('orderBy', this.sortColumn);
+      params.append('sort', this.sortDirection);
+    }
+
+    return params;
+  }
+
+  async exportExcel(): Promise<void> {
+    if (this.isExportingExcel) return;
+    this.isExportingExcel = true;
+    this.cdr.markForCheck();
+    try {
+      const params = this.buildFilterParams();
+      const response = await api.get(`/operations/export?${params.toString()}`, {
+        responseType: 'blob',
+      });
+      const blob = new Blob([response.data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const today = new Date().toISOString().split('T')[0];
+      a.download = `Operacoes_${today}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+      this.toastSuccess('Operações exportadas para Excel com sucesso!');
+    } catch (error) {
+      this.normalizeErr(error);
+    } finally {
+      this.isExportingExcel = false;
+      this.cdr.markForCheck();
+    }
+  }
+
   async loadData(page: number) {
     this.loading = true;
     this.cdr.markForCheck();
     try {
-      const params = new URLSearchParams({
-        deleted: 'false',
-        pageNumber: String(page),
-        pageSize: '10',
-      });
-
-      if (this.filters.description.trim()) params.append('regex$description', this.filters.description.trim());
-      if (this.filters.categoryId) params.append('categoryId', this.filters.categoryId);
-      if (this.filters.subcategoryIds.length > 0) {
-        params.append('subcategoryIds', this.filters.subcategoryIds.join(','));
-      }
-      if (this.filters.bankId) params.append('bankId', this.filters.bankId);
-      if (this.filters.type) params.append('type', this.filters.type);
-      if (this.filters.startDate) params.append('gte$createdAt', this.filters.startDate);
-      if (this.filters.endDate) params.append('lte$createdAt', this.filters.endDate);
-      if (this.sortColumn && this.sortDirection) {
-        params.append('orderBy', this.sortColumn);
-        params.append('sort', this.sortDirection);
-      }
+      const params = this.buildFilterParams();
+      params.set('pageNumber', String(page));
+      params.set('pageSize', '10');
 
       const { data } = await api.get(`/operations?${params.toString()}`);
       this.pagination = data.data;

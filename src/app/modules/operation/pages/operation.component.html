@@ -2,6 +2,9 @@
   <app-button (buttonClick)="toggleFilters()" impact="bold" tone="light" shape="rounded" size="medium">
     <i class="fa-solid fa-filter mr-1.5"></i> Filtros
   </app-button>
+  <app-button (buttonClick)="exportExcel()" [isLoading]="isExportingExcel" impact="light" tone="success" shape="rounded" size="medium">
+    <i class="fa-solid fa-file-excel mr-1.5"></i> Exportar Excel
+  </app-button>
   @if (!selectionMode) {
     <app-button (buttonClick)="toggleSelectionMode()" impact="light" tone="danger" shape="rounded" size="medium">
       <i class="fa-solid fa-trash-can mr-1.5"></i> Excluir em Massa
